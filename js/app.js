@@ -1164,20 +1164,6 @@ function renderSummaryCard() {
   if (catEl) catEl.textContent = paymentState.categoryName;
   if (descEl) descEl.textContent = paymentState.itemDescription;
   if (totalEl) totalEl.textContent = `₦${paymentState.totalAmount.toLocaleString()}`;
-
-  // Populate Bank Transfer info
-  const config = DataStore.getConfig();
-  const bankAcc = document.getElementById('bankAccountDisplay');
-  const bankName = document.getElementById('bankNameDisplay');
-  const bankRef = document.getElementById('bankRefDisplay');
-
-  if (bankAcc) bankAcc.textContent = config.bankAccount.accountNumber;
-  if (bankName) bankName.textContent = `${config.bankAccount.bankName} - ${config.bankAccount.accountName}`;
-  if (bankRef) bankRef.textContent = `HAA-${Date.now().toString().slice(-6)}`;
-
-  // Populate USSD Info
-  const ussdCode = document.getElementById('ussdCodeDisplay');
-  if (ussdCode) ussdCode.textContent = `*737*50*${paymentState.totalAmount}#`;
 }
 
 /**
