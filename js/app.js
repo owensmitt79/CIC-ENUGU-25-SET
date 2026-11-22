@@ -1773,6 +1773,55 @@ async function handlePaymentVerification(ref) {
     }
   }
 
+  // If not found in Supabase, query live Paystack gateway API directly
+  if (!payment) {
+    try {
+      const resp = await fetch(`/api/paystack-verify?reference=${encodeURIComponent(cleanRef)}`);
+      const verifyResult = await resp.json();
+      if (verifyResult && verifyResult.status && verifyResult.data && verifyResult.data.status === 'success') {
+        const tx = verifyResult.data;
+        const metadata = tx.metadata || {};
+        const customFields = metadata.custom_fields || [];
+        const getField = (varName) => {
+          const f = customFields.find(c => c.variable_name === varName);
+          return f ? f.value : null;
+        };
+
+        const payerName = getField('alumnus_name') || `${tx.customer?.first_name || ''} ${tx.customer?.last_name || ''}`.trim() || 'Alumnus Member';
+        const payerEmail = tx.customer?.email || '';
+        const payerPhone = getField('phone_number') || tx.customer?.phone || '08000000000';
+        const payerClassYear = getField('class_year') || 'Class of 1995';
+        const paymentType = getField('payment_category') || 'General Contribution';
+        const selectedMonthsStr = getField('selected_months');
+        const selectedMonths = (selectedMonthsStr && selectedMonthsStr !== 'N/A')
+          ? selectedMonthsStr.split(',').map(s => s.trim())
+          : [];
+
+        payment = {
+          reference: tx.reference,
+          receiptNumber: `REC-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`,
+          name: payerName,
+          email: payerEmail,
+          phone: payerPhone,
+          classYear: payerClassYear,
+          paymentType: paymentType,
+          selectedMonths: selectedMonths,
+          amount: Number(tx.amount) / 100,
+          gateway: 'Paystack',
+          channel: tx.channel ? (tx.channel.charAt(0).toUpperCase() + tx.channel.slice(1)) : 'Debit Card',
+          status: 'Successful',
+          date: tx.paid_at ? new Date(tx.paid_at).toISOString().replace('T', ' ').slice(0, 19) : new Date().toISOString().replace('T', ' ').slice(0, 19),
+          timestamp: tx.paid_at ? new Date(tx.paid_at).getTime() : Date.now(),
+          itemDescription: `${paymentType} via Paystack Live`
+        };
+
+        DataStore.addPayment(payment);
+      }
+    } catch (paystackErr) {
+      console.warn('[Verify] Paystack live endpoint check note:', paystackErr.message);
+    }
+  }
+
   if (!payment) {
     resultBox.innerHTML = `
       <div style="text-align: center; padding: 1.5rem;">
