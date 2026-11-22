@@ -804,6 +804,9 @@ function initPaymentFlow() {
 
   recalculateTotal();
 
+  // Handle return redirect from Paystack Hosted Checkout
+  handlePaystackReturnCallback();
+
   // Next / Prev step buttons
   const btnToStep2 = document.getElementById('btnToStep2');
   const btnBackTo1 = document.getElementById('btnBackTo1');
@@ -1297,102 +1300,181 @@ function recordConfirmedPayment(forcedRef = null, gatewayTrxRef = null, gatewayN
 }
 
 /**
- * Execute Checkout Payment
- * Integrates live Paystack inline popup checkout with graceful fallback / simulation
- * in Test Mode or when custom API keys are being configured in the Admin Suite.
+ * Handle return redirect from Paystack Hosted Checkout
+ * When returning from https://checkout.paystack.com/?reference=...
  */
-function executeCheckoutPayment() {
+async function handlePaystackReturnCallback() {
+  try {
+    const urlParams = new URLSearchParams(window.location.search);
+    const reference = urlParams.get('reference') || urlParams.get('trxref');
+    if (!reference) return;
+
+    console.log('🔄 Detected Paystack return transaction reference:', reference);
+
+    const btn = document.getElementById('btnProceedCheckout');
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = `<svg class="animate-spin" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="4" stroke-dasharray="32" stroke-linecap="round"></circle></svg> Verifying Paystack Transaction...`;
+    }
+
+    try {
+      const saved = sessionStorage.getItem('pending_payment_state');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        Object.assign(paymentState, parsed);
+        sessionStorage.removeItem('pending_payment_state');
+      }
+    } catch (_) {}
+
+    // Verify transaction with backend /api/paystack-verify
+    const verifyResp = await fetch(`/api/paystack-verify?reference=${encodeURIComponent(reference)}`);
+    const verifyData = await verifyResp.json();
+
+    if (verifyData.status && verifyData.data && verifyData.data.status === 'success') {
+      const tx = verifyData.data;
+      const amountNaira = Number(tx.amount) / 100;
+      paymentState.totalAmount = amountNaira;
+      if (tx.customer && tx.customer.email) {
+        paymentState.email = tx.customer.email;
+      }
+
+      // Clean query params so refresh doesn't duplicate
+      if (window.history && window.history.replaceState) {
+        window.history.replaceState({}, document.title, window.location.pathname);
+      }
+
+      recordConfirmedPayment(
+        reference,
+        tx.id || reference,
+        'Paystack',
+        tx.channel ? (tx.channel.charAt(0).toUpperCase() + tx.channel.slice(1)) : 'Card'
+      );
+    } else {
+      console.warn('Paystack return verification note:', verifyData);
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> PROCEED TO SECURE PAYMENT`;
+      }
+    }
+  } catch (err) {
+    console.error('Error handling Paystack return callback:', err);
+  }
+}
+
+/**
+ * Execute Checkout Payment
+ * Connects directly to Paystack Live Gateway via Inline Modal or Hosted Checkout Redirect.
+ */
+async function executeCheckoutPayment() {
   const btn = document.getElementById('btnProceedCheckout');
   if (btn) {
     btn.disabled = true;
-    btn.innerHTML = `<svg class="animate-spin" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="4" stroke-dasharray="32" stroke-linecap="round"></circle></svg> Connecting to ${paymentState.gateway} Secure Gateway...`;
+    btn.innerHTML = `<svg class="animate-spin" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="4" stroke-dasharray="32" stroke-linecap="round"></circle></svg> Connecting to Paystack Secure Gateway...`;
   }
 
   const config = DataStore.getConfig();
-  const activeGw = (paymentState.gateway || config.activeGateway || 'Paystack').toLowerCase();
-  const paystackKey = (config.paystackPublicKey || '').trim();
+  const paystackKey = (config.paystackPublicKey || 'pk_live_c45ff9a3fe47e5e647763287bc4b83e6de244212').trim();
+  const dateNow = new Date();
+  const randomRefNum = Math.floor(10000 + Math.random() * 90000);
+  const paystackTxRef = `HAA-${dateNow.getFullYear()}-${randomRefNum}`;
 
-  // -------------------------------------------------------------
-  // 1. LIVE PAYSTACK INLINE POPUP INTEGRATION
-  // -------------------------------------------------------------
-  if (activeGw === 'paystack') {
-    // Generate unique transaction reference for Paystack
-    const dateNow = new Date();
-    const randomRefNum = Math.floor(10000 + Math.random() * 90000);
-    const paystackTxRef = `HAA-${dateNow.getFullYear()}-${randomRefNum}`;
+  let paystackChannels = ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'];
+  if (paymentState.channel === 'card') paystackChannels = ['card'];
+  else if (paymentState.channel === 'transfer') paystackChannels = ['bank_transfer', 'bank'];
+  else if (paymentState.channel === 'ussd') paystackChannels = ['ussd'];
 
-    // Map selected channel to Paystack channel filters
-    let paystackChannels = ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'];
-    if (paymentState.channel === 'card') {
-      paystackChannels = ['card'];
-    } else if (paymentState.channel === 'transfer') {
-      paystackChannels = ['bank_transfer', 'bank'];
-    } else if (paymentState.channel === 'ussd') {
-      paystackChannels = ['ussd'];
-    }
+  const metadataPayload = {
+    custom_fields: [
+      { display_name: "Alumnus Full Name", variable_name: "alumnus_name", value: paymentState.fullName },
+      { display_name: "Phone Number", variable_name: "phone_number", value: paymentState.phone },
+      { display_name: "Class Year", variable_name: "class_year", value: paymentState.classYear || 'Class of 1995' },
+      { display_name: "Payment Category", variable_name: "payment_category", value: paymentState.categoryName },
+      { display_name: "Selected Months", variable_name: "selected_months", value: (paymentState.selectedMonths || []).join(', ') || 'N/A' },
+      { display_name: "Target Project", variable_name: "target_project", value: paymentState.targetProjectId || 'General' }
+    ]
+  };
 
-    // Check if Paystack Inline SDK is loaded and a public key is set
-    if (typeof window.PaystackPop !== 'undefined' && paystackKey) {
-      try {
-        const handler = window.PaystackPop.setup({
-          key: paystackKey,
-          email: paymentState.email || 'alumnus@cic1995.org',
-          amount: Math.round(paymentState.totalAmount * 100), // Amount in Kobo
-          currency: 'NGN',
-          ref: paystackTxRef,
-          channels: paystackChannels,
-          metadata: {
-            custom_fields: [
-              { display_name: "Alumnus Full Name", variable_name: "alumnus_name", value: paymentState.fullName },
-              { display_name: "Phone Number", variable_name: "phone_number", value: paymentState.phone },
-              { display_name: "Class Year", variable_name: "class_year", value: paymentState.classYear || 'Class of 1995' },
-              { display_name: "Payment Category", variable_name: "payment_category", value: paymentState.categoryName },
-              { display_name: "Selected Months", variable_name: "selected_months", value: (paymentState.selectedMonths || []).join(', ') || 'N/A' },
-              { display_name: "Target Project", variable_name: "target_project", value: paymentState.targetProjectId || 'General' }
-            ]
-          },
-          callback: function (response) {
-            console.log('✅ Paystack payment approved:', response);
-            recordConfirmedPayment(
-              response.reference || paystackTxRef,
-              response.transaction || response.trxref || response.reference,
-              'Paystack',
-              paymentState.channel === 'card' ? 'Debit Card' : paymentState.channel === 'transfer' ? 'Bank Transfer' : 'USSD'
-            );
-          },
-          onClose: function () {
-            console.log('ℹ️ Paystack payment window closed by user.');
-            if (btn) {
-              btn.disabled = false;
-              btn.innerHTML = `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> PROCEED TO SECURE PAYMENT`;
-            }
-            if (typeof showReceiptToast === 'function') {
-              showReceiptToast('Payment window cancelled. You can retry whenever you are ready.', 'info');
-            }
+  // 1. First attempt: If PaystackPop is loaded in window, launch inline checkout modal
+  if (typeof window.PaystackPop !== 'undefined' && paystackKey) {
+    try {
+      const handler = window.PaystackPop.setup({
+        key: paystackKey,
+        email: paymentState.email || 'alumnus@cic1995.org',
+        amount: Math.round(paymentState.totalAmount * 100), // Amount in Kobo
+        currency: 'NGN',
+        ref: paystackTxRef,
+        channels: paystackChannels,
+        metadata: metadataPayload,
+        callback: function (response) {
+          console.log('✅ Paystack payment approved:', response);
+          recordConfirmedPayment(
+            response.reference || paystackTxRef,
+            response.transaction || response.trxref || response.reference,
+            'Paystack',
+            paymentState.channel === 'card' ? 'Debit Card' : paymentState.channel === 'transfer' ? 'Bank Transfer' : 'USSD'
+          );
+        },
+        onClose: function () {
+          console.log('ℹ️ Paystack payment window closed by user.');
+          if (btn) {
+            btn.disabled = false;
+            btn.innerHTML = `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> PROCEED TO SECURE PAYMENT`;
           }
-        });
+          if (typeof showReceiptToast === 'function') {
+            showReceiptToast('Payment window cancelled. You can retry whenever you are ready.', 'info');
+          }
+        }
+      });
 
-        handler.openIframe();
-        return;
-      } catch (err) {
-        console.warn('Paystack popup invocation error, falling back to secure test verification:', err);
-      }
+      handler.openIframe();
+      return;
+    } catch (inlineErr) {
+      console.warn('Paystack inline popup warning, trying hosted checkout redirect:', inlineErr);
     }
   }
 
-  // -------------------------------------------------------------
-  // 2. TEST MODE & FALLBACK SIMULATOR
-  // (Operates when Paystack key is not yet set in Admin Suite, or for other gateways)
-  // -------------------------------------------------------------
-  setTimeout(() => {
+  // 2. Second attempt: Initialize official hosted Paystack checkout via /api/paystack-initialize
+  try {
     if (btn) {
-      btn.innerHTML = `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg> Authorizing with ${paymentState.gateway} Engine...`;
+      btn.innerHTML = `<svg class="animate-spin" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="4" stroke-dasharray="32" stroke-linecap="round"></circle></svg> Opening Paystack Payment Page...`;
     }
 
-    setTimeout(() => {
-      recordConfirmedPayment();
-    }, 850);
-  }, 850);
+    const initResp = await fetch('/api/paystack-initialize', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: paymentState.email || 'alumnus@cic1995.org',
+        amount: Math.round(paymentState.totalAmount * 100),
+        callback_url: window.location.origin + window.location.pathname,
+        channels: paystackChannels,
+        metadata: metadataPayload
+      })
+    });
+
+    const initData = await initResp.json();
+
+    if (initData.status && initData.data && initData.data.authorization_url) {
+      try {
+        sessionStorage.setItem('pending_payment_state', JSON.stringify({
+          ...paymentState,
+          expectedReference: initData.data.reference
+        }));
+      } catch (_) {}
+
+      // Redirect user directly to the official Paystack checkout page
+      window.location.href = initData.data.authorization_url;
+      return;
+    } else {
+      throw new Error(initData.message || 'Unable to open Paystack checkout page');
+    }
+  } catch (apiErr) {
+    console.error('Paystack checkout initialization error:', apiErr);
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> RETRY SECURE PAYMENT`;
+    }
+    alert('Unable to connect to Paystack payment gateway. Please ensure your internet connection is active.\nDetails: ' + (apiErr.message || 'Connection error'));
+  }
 }
 
 function showPaymentSuccessView() {

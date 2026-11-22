@@ -374,6 +374,8 @@ const DataStore = {
     return {
       ...DEFAULT_CONFIG,
       ...raw,
+      paystackPublicKey: (raw.paystackPublicKey && raw.paystackPublicKey.trim()) ? raw.paystackPublicKey.trim() : DEFAULT_CONFIG.paystackPublicKey,
+      activeGateway: (raw.activeGateway && raw.activeGateway.trim()) ? raw.activeGateway.trim() : DEFAULT_CONFIG.activeGateway,
       backendUrl: raw.backendUrl || DEFAULT_CONFIG.backendUrl,
       apiUrl: raw.apiUrl || (raw.backendUrl ? `${raw.backendUrl.replace(/\/$/, '')}/api` : DEFAULT_CONFIG.apiUrl)
     };

@@ -7,7 +7,7 @@
   <meta name="description" content="Pay monthly dues, developmental contributions, reunion fees, and donations to CIC Alumni 1995 Set with zero login or password. Instant verifiable digital receipt.">
   
   <!-- Core Security & Privacy Directives -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://www.gstatic.com https://js.paystack.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https: wss: https://api.paystack.co; frame-src 'self' https://checkout.paystack.com https://*.paystack.co https://*.flutterwave.com; object-src 'none'; base-uri 'self'; form-action 'self' https:; manifest-src 'self'; worker-src 'self' blob:; upgrade-insecure-requests;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://www.gstatic.com https://js.paystack.co https://*.paystack.co https://*.paystack.com https://paystack.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https: wss: https://api.paystack.co https://*.paystack.co https://*.paystack.com; frame-src 'self' https://checkout.paystack.com https://*.paystack.co https://*.paystack.com https://paystack.com; object-src 'none'; base-uri 'self'; form-action 'self' https:; manifest-src 'self'; worker-src 'self' blob:; upgrade-insecure-requests;">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   
@@ -429,6 +429,7 @@
                 PROCEED TO SECURE PAYMENT
               </button>
             </div>
+            <div style="font-size: 0.82rem; color: var(--slate-500); text-align: center; margin-top: 0.65rem;">🔒 Powered by Paystack (256-Bit SSL Encrypted &bull; Direct Online Settlement)</div>
           </div>
 
           <!-- STEP 5 / SUCCESS: VERIFIED & OFFICIAL DIGITAL RECEIPT -->
@@ -563,10 +564,10 @@
   <!-- Scripts with defer for unblocked DOM parsing -->
   <script src="https://js.paystack.co/v1/inline.js"></script>
   <script src="js/vendor/supabase.js"></script>
-  <script src="js/supabase-client.js?v=4.0"></script>
-  <script src="js/data-api.js?v=4.0" defer></script>
-  <script src="js/data.js?v=4.0" defer></script>
-  <script src="js/receipt.js?v=4.0" defer></script>
-  <script src="js/app.js?v=4.0" defer></script>
+  <script src="js/supabase-client.js?v=4.2"></script>
+  <script src="js/data-api.js?v=4.2" defer></script>
+  <script src="js/data.js?v=4.2" defer></script>
+  <script src="js/receipt.js?v=4.2" defer></script>
+  <script src="js/app.js?v=4.2" defer></script>
 </body>
 </html>
