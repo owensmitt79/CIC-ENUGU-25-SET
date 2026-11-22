@@ -835,26 +835,49 @@
           }
         }
 
-        // 2. Fallback to LocalStorage DataStore if Supabase was unreachable
-        if (loaded.length === 0 && window.DataStore && typeof window.DataStore.getPayments === 'function') {
+        // 2. Deduplicate and merge cloud payments with any local storage payments
+        const paymentMap = new Map();
+
+        // Load local DataStore cache first
+        if (window.DataStore && typeof window.DataStore.getPayments === 'function') {
           const local = window.DataStore.getPayments();
-          if (Array.isArray(local) && local.length > 0) {
-            loaded = local;
-            console.log(`[Ledger] Loaded ${loaded.length} records from LocalStorage cache.`);
+          if (Array.isArray(local)) {
+            local.forEach(p => {
+              if (p && (p.reference || p.receiptNumber)) {
+                paymentMap.set(p.reference || p.receiptNumber, p);
+              }
+            });
           }
         }
 
-        // 3. Fallback to Backend public-ledger endpoint if available
-        if (loaded.length === 0 && window.ApiClient && typeof window.ApiClient.Payments?.getPublicLedger === 'function') {
+        // Overlay verified records from Supabase cloud database
+        loaded.forEach(p => {
+          if (p && (p.reference || p.receiptNumber)) {
+            paymentMap.set(p.reference || p.receiptNumber, p);
+          }
+        });
+
+        // 3. Fallback to Backend public-ledger endpoint if both were empty
+        if (paymentMap.size === 0 && window.ApiClient && typeof window.ApiClient.Payments?.getPublicLedger === 'function') {
           try {
             const res = await window.ApiClient.Payments.getPublicLedger();
             if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
-              loaded = res.data;
-              console.log(`[Ledger] Loaded ${loaded.length} records from live backend.`);
+              res.data.forEach(p => {
+                if (p && (p.reference || p.receiptNumber)) {
+                  paymentMap.set(p.reference || p.receiptNumber, p);
+                }
+              });
             }
           } catch (err) {
             console.warn('[Ledger] Backend endpoint unreachable:', err.message);
           }
+        }
+
+        allPayments = Array.from(paymentMap.values());
+
+        // Keep local cache synchronized with all payments
+        if (window.DataStore && typeof window.DataStore.savePayments === 'function') {
+          window.DataStore.savePayments(allPayments);
         }
 
         // Setup Realtime Live Streaming for Payments
@@ -872,7 +895,6 @@
           }
         }
 
-        allPayments = loaded;
         updateKpis(allPayments);
         filterAndRenderLedger();
       }
@@ -882,9 +904,12 @@
         const uniqueSet = new Set();
 
         payments.forEach(p => {
-          if (p.status === 'Successful' || !p.status) {
+          const status = String(p.status || '').toLowerCase();
+          // Count every legitimate remittance that is not explicitly failed or cancelled
+          if (status !== 'failed' && status !== 'cancelled' && status !== 'reversed') {
             total += Number(p.amount || 0);
-            if (p.name) uniqueSet.add(p.name.trim().toLowerCase());
+            const identifier = (p.name || p.email || p.phone || '').trim().toLowerCase();
+            if (identifier) uniqueSet.add(identifier);
           }
         });
 
@@ -1130,7 +1155,7 @@
 
         // Cross-tab real-time sync
         window.addEventListener('storage', function (e) {
-          if (e.key === 'cic_alumni_payments' || e.key === 'haa_payment_pulse') {
+          if (e.key === 'cic_alumni_payments' || e.key === 'haa_payment_pulse' || e.key === 'haa_payments_v1') {
             loadLedgerData();
           }
         });

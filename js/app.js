@@ -1413,6 +1413,15 @@ async function executeCheckoutPayment() {
       });
 
       handler.openIframe();
+
+      // Graceful UI feedback: notify user the window is active and restore button after grace period
+      setTimeout(() => {
+        if (btn && btn.disabled) {
+          btn.disabled = false;
+          btn.innerHTML = `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg> RE-OPEN PAYSTACK WINDOW`;
+        }
+      }, 4500);
+
       return;
     } catch (inlineErr) {
       console.warn('Paystack inline popup warning, trying hosted checkout redirect:', inlineErr);

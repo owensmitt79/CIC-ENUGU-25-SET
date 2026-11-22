@@ -144,13 +144,7 @@ const DEFAULT_CONFIG = {
   reunionFeeRate: 15000,
   activeGateway: 'Paystack', // 'Paystack' | 'Flutterwave' | 'Monnify' | 'Remita'
   gatewayMode: 'Live Mode',
-  paystackPublicKey: 'pk_live_c45ff9a3fe47e5e647763287bc4b83e6de244212',
-  bankAccount: {
-    bankName: 'First Heritage Bank',
-    accountNumber: '1029384756',
-    accountName: 'CIC Alumni 1995 Set National'
-  },
-  ussdPrefix: '*737*50*5000#'
+  paystackPublicKey: 'pk_live_c45ff9a3fe47e5e647763287bc4b83e6de244212'
 };
 
 const DEFAULT_CATEGORIES = [
