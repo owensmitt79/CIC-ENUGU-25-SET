@@ -7,7 +7,7 @@
   <meta name="description" content="Pay monthly dues, developmental contributions, reunion fees, and donations to CIC Alumni 1995 Set with zero login or password. Instant verifiable digital receipt.">
   
   <!-- Core Security & Privacy Directives -->
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https: wss:; frame-src 'self' https://checkout.paystack.com https://*.paystack.co https://*.flutterwave.com; object-src 'none'; base-uri 'self'; form-action 'self' https:; manifest-src 'self'; worker-src 'self' blob:; upgrade-insecure-requests;">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://fonts.googleapis.com https://www.gstatic.com https://js.paystack.co; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' https: wss: https://api.paystack.co; frame-src 'self' https://checkout.paystack.com https://*.paystack.co https://*.flutterwave.com; object-src 'none'; base-uri 'self'; form-action 'self' https:; manifest-src 'self'; worker-src 'self' blob:; upgrade-insecure-requests;">
   <meta http-equiv="X-Content-Type-Options" content="nosniff">
   <meta name="referrer" content="strict-origin-when-cross-origin">
   
@@ -330,31 +330,22 @@
 
             <!-- Integrated Gateway Selection Options -->
             <h4 style="font-family: var(--font-heading); color: var(--navy-900); font-size: 1.05rem; margin-top: 1.75rem; margin-bottom: 0.75rem;">
-              Select Payment Gateway:
+              Payment Gateway:
             </h4>
-            <div class="gateway-options-grid">
-              <div class="gateway-option-card selected" data-gateway="Paystack">
-                <div class="gw-badge">Recommended</div>
-                <div class="gw-title">Paystack</div>
-                <div class="gw-desc">Cards, USSD, Bank Transfer &bull; Instant Verification</div>
-              </div>
-
-              <div class="gateway-option-card" data-gateway="Flutterwave">
-                <div class="gw-badge">Global</div>
-                <div class="gw-title">Flutterwave</div>
-                <div class="gw-desc">International Cards, Mobile Money, Barter</div>
-              </div>
-
-              <div class="gateway-option-card" data-gateway="Monnify">
-                <div class="gw-badge">Direct Bank</div>
-                <div class="gw-title">Monnify</div>
-                <div class="gw-desc">Dedicated dynamic virtual accounts &amp; low fees</div>
-              </div>
-
-              <div class="gateway-option-card" data-gateway="Remita">
-                <div class="gw-badge">Treasury</div>
-                <div class="gw-title">Remita</div>
-                <div class="gw-desc">RRR Generated invoice &bull; Bank branch deposit</div>
+            <div class="gateway-options-grid" style="grid-template-columns: 1fr;">
+              <div class="gateway-option-card selected" data-gateway="Paystack" style="text-align: left; display: flex; align-items: center; justify-content: space-between; padding: 1.15rem 1.35rem; border-color: var(--cic-blue-600); background: #f8fafc; border-radius: var(--radius-lg); box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+                <div style="display: flex; align-items: center; gap: 0.85rem;">
+                  <div style="width: 44px; height: 44px; border-radius: 10px; background: linear-gradient(135deg, #00C3F7 0%, #0BA4DB 100%); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 1.35rem; flex-shrink: 0; box-shadow: 0 2px 6px rgba(11, 164, 219, 0.35);">
+                    P
+                  </div>
+                  <div>
+                    <div class="gw-title" style="font-weight: 700; color: var(--navy-900); font-size: 1.08rem; margin-bottom: 0.2rem;">Paystack Secure Checkout</div>
+                    <div class="gw-desc" style="color: var(--slate-600); font-size: 0.82rem; margin: 0;">Debit / Credit Cards, USSD, Bank Transfer &bull; Live Instant Verifiable Receipts</div>
+                  </div>
+                </div>
+                <div class="gw-badge" style="background: var(--emerald-600); color: #ffffff; font-weight: 700; padding: 0.35rem 0.75rem; border-radius: 20px; font-size: 0.75rem; white-space: nowrap;">
+                  ✓ Verified Live Gateway
+                </div>
               </div>
             </div>
 
@@ -570,6 +561,7 @@
   </div>
 
   <!-- Scripts with defer for unblocked DOM parsing -->
+  <script src="https://js.paystack.co/v1/inline.js"></script>
   <script src="js/vendor/supabase.js"></script>
   <script src="js/supabase-client.js?v=4.0"></script>
   <script src="js/data-api.js?v=4.0" defer></script>

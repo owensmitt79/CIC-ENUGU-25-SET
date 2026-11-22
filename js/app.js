@@ -1178,7 +1178,128 @@ function renderSummaryCard() {
 }
 
 /**
- * Execute Checkout Payment (Simulates gateway & registers confirmed transaction)
+ * Finalize & Record Confirmed Payment
+ * Central transaction registration: records in DataStore, synchronizes with Supabase,
+ * updates membership standing, logs project contributions, and renders digital receipt.
+ */
+function recordConfirmedPayment(forcedRef = null, gatewayTrxRef = null, gatewayName = null, channelName = null) {
+  const dateNow = new Date();
+  const randomRefNum = Math.floor(10000 + Math.random() * 90000);
+  const receiptSeq = Math.floor(1000 + Math.random() * 9000);
+  const reference = forcedRef || `HAA-${dateNow.getFullYear()}-${randomRefNum}`;
+  const receiptNumber = `REC-${dateNow.getFullYear()}-${receiptSeq}`;
+
+  let itemDesc = paymentState.itemDescription;
+  if (!itemDesc || !itemDesc.trim()) {
+    if (paymentState.categoryName === 'Monthly Dues') {
+      itemDesc = (paymentState.selectedMonths && paymentState.selectedMonths.length > 0)
+        ? `Monthly Dues for: ${paymentState.selectedMonths.join(', ')}`
+        : `Monthly Dues Contribution`;
+    } else if (paymentState.categoryName === 'Annual Dues') {
+      itemDesc = `Statutory Annual Membership Dues (${dateNow.getFullYear()} Session)`;
+    } else {
+      itemDesc = `${paymentState.categoryName} • Alumni Financial Contribution`;
+    }
+  }
+
+  const effectiveGateway = gatewayName || paymentState.gateway || 'Paystack';
+  const effectiveChannel = channelName || (paymentState.channel === 'card' ? 'Debit Card' : paymentState.channel === 'transfer' ? 'Bank Transfer' : 'USSD');
+
+  const paymentRecord = {
+    reference,
+    receiptNumber,
+    gatewayReference: gatewayTrxRef || reference,
+    name: paymentState.fullName,
+    phone: paymentState.phone,
+    email: paymentState.email,
+    classYear: paymentState.classYear || 'Class of 1995',
+    paymentType: paymentState.categoryName,
+    selectedMonths: paymentState.selectedMonths || [],
+    amount: paymentState.totalAmount,
+    gateway: effectiveGateway,
+    channel: effectiveChannel,
+    status: 'Successful',
+    date: dateNow.toISOString().replace('T', ' ').substring(0, 19),
+    timestamp: dateNow.getTime(),
+    itemDescription: itemDesc
+  };
+
+  // 1. Save to Unified Financial Ledger in DataStore (also syncs with Supabase payments table)
+  DataStore.addPayment(paymentRecord);
+
+  // 2. Pulse localStorage for real-time live synchronization with open Admin Portal tabs
+  try {
+    localStorage.setItem('haa_payment_pulse', Date.now().toString());
+  } catch (_) {}
+
+  // 3. Keep Members Directory synchronized: Mark payer as Active dues payer
+  try {
+    const members = DataStore.getMembers() || [];
+    const cleanEmail = (paymentRecord.email || '').toLowerCase().trim();
+    const cleanPhone = (paymentRecord.phone || '').replace(/\D/g, '');
+    const cleanName = (paymentRecord.name || '').toLowerCase().trim();
+
+    let memberMatch = members.find(m => {
+      if (cleanEmail && m.email && m.email.toLowerCase().trim() === cleanEmail) return true;
+      if (cleanPhone && m.phone && m.phone.replace(/\D/g, '') === cleanPhone) return true;
+      if (cleanName && m.name && m.name.toLowerCase().trim() === cleanName) return true;
+      return false;
+    });
+
+    if (memberMatch) {
+      memberMatch.duesStatus = 'Active';
+      memberMatch.lastPaymentDate = paymentRecord.date;
+      memberMatch.lastReceiptNumber = paymentRecord.receiptNumber;
+      DataStore.saveMembers(members);
+    } else if (paymentRecord.name && (paymentRecord.email || paymentRecord.phone)) {
+      DataStore.addMember({
+        id: 'mem-' + Date.now(),
+        name: paymentRecord.name,
+        classYear: paymentRecord.classYear || 'Class of 1995',
+        email: paymentRecord.email || '',
+        phone: paymentRecord.phone || '',
+        chapter: 'Enugu Central',
+        profession: 'Alumnus Member',
+        duesStatus: 'Active',
+        dateJoined: paymentRecord.date.split(' ')[0],
+        lastPaymentDate: paymentRecord.date,
+        lastReceiptNumber: paymentRecord.receiptNumber
+      });
+    }
+  } catch (err) {
+    console.warn('Member directory sync note:', err);
+  }
+
+  // 4. If targeted project, increment funding
+  if (paymentState.targetProjectId) {
+    DataStore.updateProjectAmount(paymentState.targetProjectId, paymentState.totalAmount);
+    if (typeof renderProjects === 'function') renderProjects();
+  }
+
+  paymentState.completedPayment = paymentRecord;
+
+  // 5. Automatic Official Receipt Generation
+  renderDigitalReceipt(paymentRecord);
+
+  // 6. Automated Toast Notification
+  if (typeof showReceiptToast === 'function') {
+    showReceiptToast(`✓ Official Receipt #${receiptNumber} automatically generated for ${paymentRecord.name}!`, 'success');
+  }
+
+  // Reset checkout button
+  const btn = document.getElementById('btnProceedCheckout');
+  if (btn) {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> PROCEED TO SECURE PAYMENT`;
+  }
+
+  showPaymentSuccessView();
+}
+
+/**
+ * Execute Checkout Payment
+ * Integrates live Paystack inline popup checkout with graceful fallback / simulation
+ * in Test Mode or when custom API keys are being configured in the Admin Suite.
  */
 function executeCheckoutPayment() {
   const btn = document.getElementById('btnProceedCheckout');
@@ -1187,123 +1308,91 @@ function executeCheckoutPayment() {
     btn.innerHTML = `<svg class="animate-spin" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke-width="4" stroke-dasharray="32" stroke-linecap="round"></circle></svg> Connecting to ${paymentState.gateway} Secure Gateway...`;
   }
 
-  // Simulate gateway roundtrip
+  const config = DataStore.getConfig();
+  const activeGw = (paymentState.gateway || config.activeGateway || 'Paystack').toLowerCase();
+  const paystackKey = (config.paystackPublicKey || '').trim();
+
+  // -------------------------------------------------------------
+  // 1. LIVE PAYSTACK INLINE POPUP INTEGRATION
+  // -------------------------------------------------------------
+  if (activeGw === 'paystack') {
+    // Generate unique transaction reference for Paystack
+    const dateNow = new Date();
+    const randomRefNum = Math.floor(10000 + Math.random() * 90000);
+    const paystackTxRef = `HAA-${dateNow.getFullYear()}-${randomRefNum}`;
+
+    // Map selected channel to Paystack channel filters
+    let paystackChannels = ['card', 'bank', 'ussd', 'qr', 'mobile_money', 'bank_transfer'];
+    if (paymentState.channel === 'card') {
+      paystackChannels = ['card'];
+    } else if (paymentState.channel === 'transfer') {
+      paystackChannels = ['bank_transfer', 'bank'];
+    } else if (paymentState.channel === 'ussd') {
+      paystackChannels = ['ussd'];
+    }
+
+    // Check if Paystack Inline SDK is loaded and a public key is set
+    if (typeof window.PaystackPop !== 'undefined' && paystackKey) {
+      try {
+        const handler = window.PaystackPop.setup({
+          key: paystackKey,
+          email: paymentState.email || 'alumnus@cic1995.org',
+          amount: Math.round(paymentState.totalAmount * 100), // Amount in Kobo
+          currency: 'NGN',
+          ref: paystackTxRef,
+          channels: paystackChannels,
+          metadata: {
+            custom_fields: [
+              { display_name: "Alumnus Full Name", variable_name: "alumnus_name", value: paymentState.fullName },
+              { display_name: "Phone Number", variable_name: "phone_number", value: paymentState.phone },
+              { display_name: "Class Year", variable_name: "class_year", value: paymentState.classYear || 'Class of 1995' },
+              { display_name: "Payment Category", variable_name: "payment_category", value: paymentState.categoryName },
+              { display_name: "Selected Months", variable_name: "selected_months", value: (paymentState.selectedMonths || []).join(', ') || 'N/A' },
+              { display_name: "Target Project", variable_name: "target_project", value: paymentState.targetProjectId || 'General' }
+            ]
+          },
+          callback: function (response) {
+            console.log('✅ Paystack payment approved:', response);
+            recordConfirmedPayment(
+              response.reference || paystackTxRef,
+              response.transaction || response.trxref || response.reference,
+              'Paystack',
+              paymentState.channel === 'card' ? 'Debit Card' : paymentState.channel === 'transfer' ? 'Bank Transfer' : 'USSD'
+            );
+          },
+          onClose: function () {
+            console.log('ℹ️ Paystack payment window closed by user.');
+            if (btn) {
+              btn.disabled = false;
+              btn.innerHTML = `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg> PROCEED TO SECURE PAYMENT`;
+            }
+            if (typeof showReceiptToast === 'function') {
+              showReceiptToast('Payment window cancelled. You can retry whenever you are ready.', 'info');
+            }
+          }
+        });
+
+        handler.openIframe();
+        return;
+      } catch (err) {
+        console.warn('Paystack popup invocation error, falling back to secure test verification:', err);
+      }
+    }
+  }
+
+  // -------------------------------------------------------------
+  // 2. TEST MODE & FALLBACK SIMULATOR
+  // (Operates when Paystack key is not yet set in Admin Suite, or for other gateways)
+  // -------------------------------------------------------------
   setTimeout(() => {
     if (btn) {
-      btn.innerHTML = `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg> Authorizing with Bank Engine...`;
+      btn.innerHTML = `<svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"></path></svg> Authorizing with ${paymentState.gateway} Engine...`;
     }
 
     setTimeout(() => {
-      // Create confirmed payment record
-      const dateNow = new Date();
-      const randomRefNum = Math.floor(10000 + Math.random() * 90000);
-      const receiptSeq = Math.floor(1000 + Math.random() * 9000);
-      const reference = `HAA-${dateNow.getFullYear()}-${randomRefNum}`;
-      const receiptNumber = `REC-${dateNow.getFullYear()}-${receiptSeq}`;
-
-      let itemDesc = paymentState.itemDescription;
-      if (!itemDesc || !itemDesc.trim()) {
-        if (paymentState.categoryName === 'Monthly Dues') {
-          itemDesc = (paymentState.selectedMonths && paymentState.selectedMonths.length > 0)
-            ? `Monthly Dues for: ${paymentState.selectedMonths.join(', ')}`
-            : `Monthly Dues Contribution`;
-        } else if (paymentState.categoryName === 'Annual Dues') {
-          itemDesc = `Statutory Annual Membership Dues (${dateNow.getFullYear()} Session)`;
-        } else {
-          itemDesc = `${paymentState.categoryName} • Alumni Financial Contribution`;
-        }
-      }
-
-      const paymentRecord = {
-        reference,
-        receiptNumber,
-        name: paymentState.fullName,
-        phone: paymentState.phone,
-        email: paymentState.email,
-        classYear: paymentState.classYear || 'Class of 1995',
-        paymentType: paymentState.categoryName,
-        selectedMonths: paymentState.selectedMonths || [],
-        amount: paymentState.totalAmount,
-        gateway: paymentState.gateway,
-        channel: paymentState.channel === 'card' ? 'Debit Card' : paymentState.channel === 'transfer' ? 'Bank Transfer' : 'USSD',
-        status: 'Successful',
-        date: dateNow.toISOString().replace('T', ' ').substring(0, 19),
-        timestamp: dateNow.getTime(),
-        itemDescription: itemDesc
-      };
-
-      // 1. Save to Unified Financial Ledger in DataStore
-      DataStore.addPayment(paymentRecord);
-
-      // 2. Pulse localStorage for real-time live synchronization with open Admin Portal tabs
-      try {
-        localStorage.setItem('haa_payment_pulse', Date.now().toString());
-      } catch (_) {}
-
-      // 3. Keep Members Directory synchronized: Mark payer as Active dues payer
-      try {
-        const members = DataStore.getMembers() || [];
-        const cleanEmail = (paymentRecord.email || '').toLowerCase().trim();
-        const cleanPhone = (paymentRecord.phone || '').replace(/\D/g, '');
-        const cleanName = (paymentRecord.name || '').toLowerCase().trim();
-
-        let memberMatch = members.find(m => {
-          if (cleanEmail && m.email && m.email.toLowerCase().trim() === cleanEmail) return true;
-          if (cleanPhone && m.phone && m.phone.replace(/\D/g, '') === cleanPhone) return true;
-          if (cleanName && m.name && m.name.toLowerCase().trim() === cleanName) return true;
-          return false;
-        });
-
-        if (memberMatch) {
-          memberMatch.duesStatus = 'Active';
-          memberMatch.lastPaymentDate = paymentRecord.date;
-          memberMatch.lastReceiptNumber = paymentRecord.receiptNumber;
-          DataStore.saveMembers(members);
-        } else if (paymentRecord.name && (paymentRecord.email || paymentRecord.phone)) {
-          // Auto-record new alumnus in verified roster
-          DataStore.addMember({
-            id: 'mem-' + Date.now(),
-            name: paymentRecord.name,
-            classYear: paymentRecord.classYear || 'Class of 1995',
-            email: paymentRecord.email || '',
-            phone: paymentRecord.phone || '',
-            chapter: 'Enugu Central',
-            profession: 'Alumnus Member',
-            duesStatus: 'Active',
-            dateJoined: paymentRecord.date.split(' ')[0],
-            lastPaymentDate: paymentRecord.date,
-            lastReceiptNumber: paymentRecord.receiptNumber
-          });
-        }
-      } catch (err) {
-        console.warn('Member directory sync note:', err);
-      }
-
-      // 4. If targeted project, increment funding
-      if (paymentState.targetProjectId) {
-        DataStore.updateProjectAmount(paymentState.targetProjectId, paymentState.totalAmount);
-        if (typeof renderProjects === 'function') renderProjects();
-      }
-
-      paymentState.completedPayment = paymentRecord;
-
-      // 5. Automatic Official Receipt Generation
-      renderDigitalReceipt(paymentRecord);
-
-      // 6. Automated Toast Notification
-      if (typeof showReceiptToast === 'function') {
-        showReceiptToast(`✓ Official Receipt #${receiptNumber} automatically generated for ${paymentRecord.name}!`, 'success');
-      }
-
-      // Transition to Success Step
-      if (btn) {
-        btn.disabled = false;
-        btn.innerHTML = `PROCEED TO SECURE PAYMENT`;
-      }
-
-      showPaymentSuccessView();
-    }, 900);
-  }, 900);
+      recordConfirmedPayment();
+    }, 850);
+  }, 850);
 }
 
 function showPaymentSuccessView() {

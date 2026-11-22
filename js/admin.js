@@ -269,6 +269,10 @@ document.addEventListener('DOMContentLoaded', () => {
       const cfg = DataStore.getConfig();
       cfg.activeGateway = document.getElementById('adminActiveGatewaySelect').value;
       cfg.gatewayMode = document.getElementById('adminGatewayModeSelect').value;
+      const pkInput = document.getElementById('adminPaystackPublicKey');
+      if (pkInput) {
+        cfg.paystackPublicKey = pkInput.value.trim();
+      }
       DataStore.saveConfig(cfg);
       alert(`Gateway configuration updated! Active Provider: ${cfg.activeGateway} (${cfg.gatewayMode})`);
     });
@@ -615,6 +619,8 @@ function loadAdminDashboardData() {
   const gwMode = document.getElementById('adminGatewayModeSelect');
   if (gwSelect) gwSelect.value = config.activeGateway || 'Paystack';
   if (gwMode) gwMode.value = config.gatewayMode || 'Test Mode';
+  const gwPk = document.getElementById('adminPaystackPublicKey');
+  if (gwPk) gwPk.value = config.paystackPublicKey || '';
 
   // Render Category filter options in payments tab
   const catFilter = document.getElementById('adminCategoryFilter');

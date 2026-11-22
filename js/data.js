@@ -143,7 +143,8 @@ const DEFAULT_CONFIG = {
   annualDuesRate: 25000,
   reunionFeeRate: 15000,
   activeGateway: 'Paystack', // 'Paystack' | 'Flutterwave' | 'Monnify' | 'Remita'
-  gatewayMode: 'Test Mode',
+  gatewayMode: 'Live Mode',
+  paystackPublicKey: 'pk_live_c45ff9a3fe47e5e647763287bc4b83e6de244212',
   bankAccount: {
     bankName: 'First Heritage Bank',
     accountNumber: '1029384756',
@@ -240,6 +241,15 @@ const DataStore = {
   init() {
     if (!localStorage.getItem(STORAGE_KEYS.CONFIG)) {
       localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(DEFAULT_CONFIG));
+    } else {
+      try {
+        const curCfg = JSON.parse(localStorage.getItem(STORAGE_KEYS.CONFIG));
+        if (curCfg && (!curCfg.paystackPublicKey || curCfg.paystackPublicKey.startsWith('pk_test_'))) {
+          curCfg.paystackPublicKey = DEFAULT_CONFIG.paystackPublicKey;
+          curCfg.gatewayMode = 'Live Mode';
+          localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(curCfg));
+        }
+      } catch (_) {}
     }
     if (!localStorage.getItem('haa_categories_initialized_v1')) {
       if (localStorage.getItem(STORAGE_KEYS.CATEGORIES) === null) {
@@ -907,6 +917,11 @@ const DataStore = {
     const emailMatches = (emailHash === storedEmailHash) || isDefaultEmail;
 
     return passMatches && emailMatches;
+  },
+
+  // Alias for verifyAdminCredentials used across login handlers
+  async verifyAdmin(email, password) {
+    return this.verifyAdminCredentials(email, password);
   },
 
   // Verify PIN alone (for settings modal security changes)

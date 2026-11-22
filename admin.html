@@ -2181,10 +2181,7 @@
                 <div class="form-group" style="margin-bottom: 1rem;">
                   <label class="form-label">Active Online Payment Gateway</label>
                   <select id="adminActiveGatewaySelect" class="form-control" style="font-weight: 600;">
-                    <option value="Paystack">Paystack (Recommended &bull; Nigeria / Global)</option>
-                    <option value="Flutterwave">Flutterwave (Africa &bull; International Cards)</option>
-                    <option value="Monnify">Monnify (Direct Instant Bank Transfer)</option>
-                    <option value="Remita">Remita (Treasury RRR Single Account)</option>
+                    <option value="Paystack" selected>Paystack (Active Dedicated Gateway &bull; Nigeria / Global)</option>
                   </select>
                 </div>
 
@@ -2197,8 +2194,11 @@
                 </div>
 
                 <div class="form-group" style="margin-bottom: 1.5rem;">
-                  <label class="form-label">Public API Key (Optional Override)</label>
-                  <input type="text" class="form-control" placeholder="pk_test_xxxxxxxxxxxxxxxxxxxxxxxx">
+                  <label class="form-label">Paystack Public API Key (pk_test_... or pk_live_...)</label>
+                  <input type="text" id="adminPaystackPublicKey" class="form-control" placeholder="pk_test_xxxxxxxxxxxxxxxxxxxxxxxx">
+                  <span style="font-size: 0.75rem; color: var(--slate-500); display: block; margin-top: 0.35rem;">
+                    From your Paystack Dashboard &rarr; Settings &rarr; API Keys &amp; Webhooks. Required for live popup checkout.
+                  </span>
                 </div>
 
                 <button type="submit" class="btn btn-navy" style="width: 100%; font-weight: 700;">
