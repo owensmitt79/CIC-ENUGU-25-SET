@@ -448,6 +448,7 @@ const DataStore = {
     const payments = this.getPayments();
     payments.unshift(payment);
     this.set(STORAGE_KEYS.PAYMENTS, payments);
+    try { localStorage.setItem('haa_payment_pulse', Date.now().toString()); } catch (_) {}
 
     // Synchronize directly with Supabase payments table for global audit ledger
     if (typeof window !== 'undefined' && window.supabaseClient && typeof window.supabaseClient.from === 'function') {
@@ -457,7 +458,7 @@ const DataStore = {
           receipt_number: payment.receiptNumber || payment.reference,
           payer_name: payment.name || payment.payer_name || 'Alumnus Member',
           payer_email: payment.email || payment.payer_email || '',
-          payer_phone: payment.phone || payment.payer_phone || '',
+          payer_phone: (payment.phone || payment.payer_phone || '08000000000').trim() || '08000000000',
           payer_class_year: payment.classYear || payment.payer_class_year || 'Class of 1995',
           payment_type: payment.paymentType || payment.payment_type || 'General Contribution',
           selected_months: Array.isArray(payment.selectedMonths) ? payment.selectedMonths : [],

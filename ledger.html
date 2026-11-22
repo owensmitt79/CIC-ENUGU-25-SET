@@ -799,23 +799,29 @@
               .order('paid_at', { ascending: false });
 
             if (!error && Array.isArray(data)) {
-              loaded = data.map(row => ({
-                reference: row.reference,
-                receiptNumber: row.receipt_number || row.reference,
-                name: row.payer_name,
-                email: row.payer_email,
-                phone: row.payer_phone,
-                classYear: row.payer_class_year || 'Class of 1995',
-                paymentType: row.payment_type,
-                selectedMonths: row.selected_months || [],
-                amount: Number(row.amount || 0),
-                gateway: row.gateway || 'Paystack',
-                channel: row.channel || 'Debit Card',
-                status: row.status || 'Successful',
-                date: row.paid_at ? new Date(row.paid_at).toISOString().replace('T', ' ').slice(0, 19) : (row.created_at || ''),
-                timestamp: row.paid_at ? new Date(row.paid_at).getTime() : Date.now(),
-                itemDescription: row.item_description || ''
-              }));
+              loaded = data.map(row => {
+                const rawDate = row.paid_at || row.created_at;
+                const parsedTime = rawDate ? new Date(rawDate).getTime() : Date.now();
+                const dateStr = rawDate ? new Date(rawDate).toISOString().replace('T', ' ').slice(0, 19) : '';
+
+                return {
+                  reference: row.reference,
+                  receiptNumber: row.receipt_number || row.reference,
+                  name: row.payer_name,
+                  email: row.payer_email,
+                  phone: row.payer_phone,
+                  classYear: row.payer_class_year || 'Class of 1995',
+                  paymentType: row.payment_type,
+                  selectedMonths: row.selected_months || [],
+                  amount: Number(row.amount || 0),
+                  gateway: row.gateway || 'Paystack',
+                  channel: row.channel || 'Debit Card',
+                  status: row.status || 'Successful',
+                  date: dateStr,
+                  timestamp: parsedTime,
+                  itemDescription: row.item_description || ''
+                };
+              });
 
               if (loaded.length > 0) {
                 console.log(`[Ledger] Loaded ${loaded.length} verified records from Supabase cloud database.`);
@@ -895,19 +901,28 @@
           }
         }
 
+        // Setup background auto-refresh every 12 seconds so new remittances appear without manual reload
+        if (!window._ledgerAutoRefreshInterval) {
+          window._ledgerAutoRefreshInterval = setInterval(() => {
+            loadLedgerData();
+          }, 12000);
+        }
+
         updateKpis(allPayments);
         filterAndRenderLedger();
       }
 
       function updateKpis(payments) {
         let total = 0;
+        let validCount = 0;
         const uniqueSet = new Set();
 
         payments.forEach(p => {
-          const status = String(p.status || '').toLowerCase();
-          // Count every legitimate remittance that is not explicitly failed or cancelled
-          if (status !== 'failed' && status !== 'cancelled' && status !== 'reversed') {
+          const status = String(p.status || '').toLowerCase().trim();
+          // Count every legitimate remittance that is not explicitly failed, cancelled, or reversed
+          if (status !== 'failed' && status !== 'cancelled' && status !== 'reversed' && status !== 'declined' && status !== 'abandoned') {
             total += Number(p.amount || 0);
+            validCount++;
             const identifier = (p.name || p.email || p.phone || '').trim().toLowerCase();
             if (identifier) uniqueSet.add(identifier);
           }
@@ -918,7 +933,7 @@
         const payersEl = document.getElementById('kpiUniquePayers');
 
         if (totalEl) totalEl.textContent = formatNaira(total);
-        if (countEl) countEl.textContent = payments.length.toString();
+        if (countEl) countEl.textContent = validCount.toString();
         if (payersEl) payersEl.textContent = uniqueSet.size.toString();
       }
 
