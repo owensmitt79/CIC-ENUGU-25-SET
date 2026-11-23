@@ -2010,7 +2010,7 @@ window.addEventListener('datastore:updated', function(e) {
 // ============================================================================
 // ONE-TIME WELCOME POPUP MODAL HANDLER
 // ============================================================================
-const WELCOME_STORAGE_KEY = 'cic_welcome_popup_v1';
+const WELCOME_STORAGE_KEY = 'cic_welcome_popup_v2';
 
 function initWelcomePopup() {
   try {

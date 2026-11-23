@@ -3269,11 +3269,20 @@ button, input, select, textarea {
   border: 1px solid rgba(226, 232, 240, 0.9);
   background: #F1F5F9;
   aspect-ratio: 3.4 / 4.4;
-  max-height: 390px;
+  max-height: 410px;
   width: 100%;
+  max-width: 380px;
+  margin: 0 auto;
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.leadership-welcome-photo-col {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
 }
 
 .leadership-photo-container img {
@@ -3360,7 +3369,7 @@ button, input, select, textarea {
   }
 }
 
-@media (max-width: 768px) {
+@media (max-width: 680px) {
   .leadership-welcome-card {
     grid-template-columns: 1fr;
     gap: 1.5rem;
