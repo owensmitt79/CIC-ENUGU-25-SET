@@ -4666,7 +4666,7 @@ function initAdminLeadershipMembers() {
 window.initAdminPresidentStudio = function () {
   const currentImg = (typeof DataStore !== 'undefined' && DataStore.getPresidentImage)
     ? DataStore.getPresidentImage()
-    : (localStorage.getItem('cic_president_image') || 'images/president.jpg');
+    : (localStorage.getItem('cic_president_image') || 'images/president.jpg?v=2.0');
 
   const preview = document.getElementById('adminPresidentLivePreview');
   const urlInput = document.getElementById('adminPresidentUrlInput');
@@ -4769,7 +4769,7 @@ window.saveAdminPresidentPhotoFromUrl = function () {
 
 window.resetPresidentImageToDefault = function () {
   if (!confirm('Reset President portrait back to the default image?')) return;
-  const defaultImg = 'images/president.jpg';
+  const defaultImg = 'images/president.jpg?v=2.0';
   if (typeof DataStore !== 'undefined' && DataStore.savePresidentImage) {
     DataStore.savePresidentImage(defaultImg);
   } else {

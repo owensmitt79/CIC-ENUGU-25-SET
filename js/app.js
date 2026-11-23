@@ -2040,7 +2040,7 @@ function syncFrontendData(key) {
 function syncPresidentImages() {
   const imgSrc = (typeof DataStore !== 'undefined' && DataStore.getPresidentImage)
     ? DataStore.getPresidentImage()
-    : (localStorage.getItem('cic_president_image') || 'images/president.jpg');
+    : (localStorage.getItem('cic_president_image') || 'images/president.jpg?v=2.0');
 
   document.querySelectorAll('.president-portrait-img').forEach(img => {
     if (img && img.src !== imgSrc) {
@@ -2072,7 +2072,7 @@ window.addEventListener('datastore:president_image_updated', function(e) {
 // ============================================================================
 // ONE-TIME WELCOME POPUP MODAL HANDLER
 // ============================================================================
-const WELCOME_STORAGE_KEY = 'cic_welcome_popup_v2';
+const WELCOME_STORAGE_KEY = 'cic_welcome_popup_v3';
 
 function initWelcomePopup() {
   try {

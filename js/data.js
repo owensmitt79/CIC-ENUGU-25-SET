@@ -143,7 +143,7 @@ const DEFAULT_CONFIG = {
   activeGateway: 'Paystack', // 'Paystack' | 'Flutterwave' | 'Monnify' | 'Remita'
   gatewayMode: 'Live Mode',
   paystackPublicKey: 'pk_live_c45ff9a3fe47e5e647763287bc4b83e6de244212',
-  presidentImage: 'images/president.jpg'
+  presidentImage: 'images/president.jpg?v=2.0'
 };
 
 const DEFAULT_CATEGORIES = [
@@ -380,7 +380,7 @@ const DataStore = {
     const config = this.getConfig();
     return (config && config.presidentImage)
       || (typeof localStorage !== 'undefined' ? localStorage.getItem('cic_president_image') : null)
-      || 'images/president.jpg';
+      || 'images/president.jpg?v=2.0';
   },
 
   savePresidentImage(imageUrl) {
