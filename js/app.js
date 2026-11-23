@@ -109,6 +109,9 @@ document.addEventListener('DOMContentLoaded', () => {
   renderNews();
   renderGallery();
 
+  // Initialize One-Time Welcome Popup
+  initWelcomePopup();
+
   // Initialize Payment Stepper
   initPaymentFlow();
 
@@ -1968,5 +1971,158 @@ window.addEventListener('storage', function(e) {
 window.addEventListener('datastore:updated', function(e) {
   syncFrontendData(e.detail ? e.detail.key : null);
 });
+
+// ============================================================================
+// ONE-TIME WELCOME POPUP MODAL HANDLER
+// ============================================================================
+const WELCOME_STORAGE_KEY = 'cic_welcome_popup_v1';
+
+function initWelcomePopup() {
+  try {
+    if (localStorage.getItem(WELCOME_STORAGE_KEY) === 'seen') {
+      return;
+    }
+  } catch (_) {}
+
+  // If welcomeModal is not present in DOM (e.g. on other subpages), inject dynamically
+  let modal = document.getElementById('welcomeModal');
+  if (!modal) {
+    modal = createWelcomeModalElement();
+    document.body.appendChild(modal);
+  }
+
+  // Gracefully display after 750ms so user sees initial page paint
+  setTimeout(() => {
+    showWelcomeModal(false);
+  }, 750);
+}
+
+function showWelcomeModal(force = false) {
+  let modal = document.getElementById('welcomeModal');
+  if (!modal) {
+    modal = createWelcomeModalElement();
+    document.body.appendChild(modal);
+  }
+
+  if (!force) {
+    try {
+      if (localStorage.getItem(WELCOME_STORAGE_KEY) === 'seen') return;
+    } catch (_) {}
+  }
+
+  modal.style.display = 'flex';
+  modal.classList.add('active');
+  document.body.style.overflow = 'hidden';
+
+  // Keyboard accessibility: ESC to close
+  window._welcomeEscListener = function (e) {
+    if (e.key === 'Escape') {
+      closeWelcomeModal();
+    }
+  };
+  window.addEventListener('keydown', window._welcomeEscListener);
+}
+
+function closeWelcomeModal(fromAction = false) {
+  const modal = document.getElementById('welcomeModal');
+  if (!modal) return;
+
+  const checkbox = document.getElementById('welcomeDontShowAgain');
+  if (fromAction || (checkbox && checkbox.checked)) {
+    try {
+      localStorage.setItem(WELCOME_STORAGE_KEY, 'seen');
+    } catch (_) {}
+  }
+
+  modal.classList.remove('active');
+  modal.style.display = 'none';
+  document.body.style.overflow = '';
+
+  if (window._welcomeEscListener) {
+    window.removeEventListener('keydown', window._welcomeEscListener);
+    window._welcomeEscListener = null;
+  }
+}
+
+function createWelcomeModalElement() {
+  const div = document.createElement('div');
+  div.className = 'modal-backdrop welcome-modal-backdrop';
+  div.id = 'welcomeModal';
+  div.style.display = 'none';
+  div.onclick = function (event) {
+    if (event.target === this) closeWelcomeModal();
+  };
+
+  div.innerHTML = `
+    <div class="modal-card welcome-modal-card" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
+      <button type="button" class="modal-close-btn welcome-close-btn" onclick="closeWelcomeModal()" aria-label="Close Welcome Popup">&times;</button>
+      
+      <div class="welcome-modal-header">
+        <div class="welcome-crest-badge">
+          ${ALUMNI_CREST_SVG}
+        </div>
+        <div class="welcome-pill">COLLEGE OF THE IMMACULATE CONCEPTION &bull; CLASS OF 1995</div>
+        <h2 id="welcomeModalTitle" class="welcome-modal-title">Welcome, Gallant Alumnus &amp; Distinguished Visitor!</h2>
+        <p class="welcome-modal-motto">“Semper Fidelis &bull; Connecting the Past. Building the Future.”</p>
+      </div>
+
+      <div class="welcome-modal-body">
+        <p class="welcome-intro-text">
+          Welcome to the official digital portal of the <strong>CIC Enugu 1995 Alumni Set</strong>. This unified platform connects classmates, fosters brotherhood, and powers the transparent funding of strategic rehabilitation projects for our beloved alma mater.
+        </p>
+
+        <div class="welcome-features-grid">
+          <div class="welcome-feature-item">
+            <div class="welcome-feature-icon">🏛️</div>
+            <div>
+              <strong>School Projects</strong>
+              <span>Track live alumni-funded classroom, laboratory, and grounds rehabilitation.</span>
+            </div>
+          </div>
+          <div class="welcome-feature-item">
+            <div class="welcome-feature-icon">💳</div>
+            <div>
+              <strong>Dues &amp; Remittances</strong>
+              <span>Direct zero-login settlement with live automated digital receipts.</span>
+            </div>
+          </div>
+          <div class="welcome-feature-item">
+            <div class="welcome-feature-icon">📊</div>
+            <div>
+              <strong>Public Ledger</strong>
+              <span>100% transparent live tracking of all association contributions and funds.</span>
+            </div>
+          </div>
+          <div class="welcome-feature-item">
+            <div class="welcome-feature-icon">🤝</div>
+            <div>
+              <strong>Alumni Network</strong>
+              <span>Reconnect with fellow 1995 classmates, view members, and join meetings.</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="welcome-actions-bar">
+          <button type="button" class="btn btn-primary btn-lg" onclick="closeWelcomeModal(true)">
+            EXPLORE PORTAL &rarr;
+          </button>
+          <a href="payment.html" class="btn btn-outline-gold btn-lg" onclick="closeWelcomeModal(true)" style="text-decoration: none;">
+            PAY DUES / CONTRIBUTE
+          </a>
+        </div>
+
+        <label class="welcome-dismiss-toggle" for="welcomeDontShowAgain">
+          <input type="checkbox" id="welcomeDontShowAgain" checked>
+          <span>Don't show this welcome message again on this device</span>
+        </label>
+      </div>
+    </div>
+  `;
+  return div;
+}
+
+window.showWelcomeModal = showWelcomeModal;
+window.closeWelcomeModal = closeWelcomeModal;
+
 
 
