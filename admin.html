@@ -2267,13 +2267,27 @@
               <label class="form-label" style="font-weight: 700;">Billing / Assessment Mode <span style="color: red;">*</span></label>
               <select id="catFormType" class="form-control" required onchange="handleCatTypeChange(this.value)">
                 <option value="fixed">Fixed Statutory Fee (Uniform)</option>
-                <option value="custom">Open / Custom Contribution</option>
+                <option value="custom">Open / Custom Contribution (Any Amount)</option>
                 <option value="monthly">Monthly Recurring Assessment</option>
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label" style="font-weight: 700;" id="catFormAmountLabel">Approved Rate (₦) <span style="color: red;">*</span></label>
-              <input type="number" id="catFormBaseAmount" class="form-control" required min="100" step="100" placeholder="e.g. 25000">
+              <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.35rem;">
+                <label class="form-label" style="font-weight: 700; margin: 0;" id="catFormAmountLabel">Approved Rate (₦) <span style="color: red;">*</span></label>
+                <span id="catFormAmountBadge" style="font-size: 0.72rem; font-weight: 700; color: var(--emerald-600); display: none;">Any Amount Active</span>
+              </div>
+              <input type="number" id="catFormBaseAmount" class="form-control" required min="0" step="100" placeholder="e.g. 25000" oninput="handleCatAmountInput(this.value)">
+              
+              <!-- Quick option for custom: Any Amount (No minimum) -->
+              <div id="catFormAnyAmountWrap" style="display: none; margin-top: 0.5rem; background: rgba(30, 58, 138, 0.05); padding: 0.45rem 0.65rem; border-radius: 6px; border: 1px dashed rgba(30, 58, 138, 0.25);">
+                <label style="display: inline-flex; align-items: center; gap: 0.45rem; font-size: 0.82rem; font-weight: 700; color: var(--cic-blue-700); cursor: pointer; user-select: none; margin: 0;">
+                  <input type="checkbox" id="catFormAnyAmountToggle" onchange="handleAnyAmountToggle(this.checked)">
+                  <span>Allow Any Amount (Custom Amount &bull; No Minimum)</span>
+                </label>
+                <div style="font-size: 0.72rem; color: var(--slate-600); margin-top: 0.2rem; line-height: 1.35;">
+                  Check this or enter 0 to let members freely contribute any custom amount of their choice.
+                </div>
+              </div>
             </div>
           </div>
 

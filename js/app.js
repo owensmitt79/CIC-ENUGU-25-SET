@@ -866,6 +866,18 @@ function initPaymentFlow() {
       alert('Payment amount must be greater than zero.');
       return;
     }
+    if (paymentState.categoryType === 'custom') {
+      const cat = DataStore.getCategories().find(c => c.id === paymentState.categoryId);
+      const minRequired = (cat && typeof cat.baseAmount === 'number') ? cat.baseAmount : 0;
+      if (minRequired > 0 && paymentState.totalAmount < minRequired) {
+        alert(`The minimum contribution for "${paymentState.categoryName}" is ₦${minRequired.toLocaleString()}. Please adjust your amount.`);
+        return;
+      }
+      if (paymentState.totalAmount < 100) {
+        alert('Payment amount must be at least ₦100.');
+        return;
+      }
+    }
     renderSummaryCard();
     jumpToPaymentStep(4);
   });
@@ -957,7 +969,9 @@ function renderCategoryCards() {
           ? `₦${Number(cat.baseAmount || 5000).toLocaleString()} / Month`
           : (cat.type === 'fixed'
             ? `Fixed: ₦${Number(cat.baseAmount || 0).toLocaleString()}`
-            : `Suggested: ₦${Number(cat.baseAmount || 5000).toLocaleString()}`)}
+            : (cat.baseAmount && Number(cat.baseAmount) > 0
+                ? `Min: ₦${Number(cat.baseAmount).toLocaleString()}`
+                : `Any Amount (Custom)`))}
       </div>
     </div>
   `).join('');
@@ -973,9 +987,13 @@ function renderCategoryCards() {
         if (cat.type === 'fixed') {
           paymentState.totalAmount = Number(cat.baseAmount || 0);
         } else if (cat.type === 'custom') {
-          paymentState.customAmount = Number(cat.baseAmount || 5000);
+          const minOrSuggested = Number(cat.baseAmount || 0);
+          paymentState.customAmount = minOrSuggested > 0 ? minOrSuggested : 5000;
           const customInput = document.getElementById('customAmountInput');
-          if (customInput) customInput.value = paymentState.customAmount;
+          if (customInput) {
+            customInput.value = paymentState.customAmount;
+            customInput.min = minOrSuggested > 0 ? minOrSuggested : 100;
+          }
         }
         updateSelectedCategoryUI();
         recalculateTotal();
@@ -1125,9 +1143,28 @@ function updateAmountConfigView() {
     if (monthlyBox) monthlyBox.style.display = 'none';
     if (customBox) customBox.style.display = 'block';
     if (fixedBox) fixedBox.style.display = 'none';
+
+    const cat = DataStore.getCategories().find(c => c.id === paymentState.categoryId);
+    const minAmt = (cat && typeof cat.baseAmount === 'number') ? cat.baseAmount : 0;
+    const customTitle = document.querySelector('#customAmountBox h4');
+    const customSubtitle = document.querySelector('#customAmountBox p');
     const customInput = document.getElementById('customAmountInput');
-    if (customInput && (!customInput.value || Number(customInput.value) <= 0)) {
-      customInput.value = (cat && typeof cat.baseAmount === 'number') ? cat.baseAmount : (paymentState.customAmount || 5000);
+
+    if (customTitle) {
+      customTitle.textContent = minAmt > 0
+        ? `Enter Contribution Amount (Min: ₦${minAmt.toLocaleString()})`
+        : `Enter Any Amount (Custom Amount)`;
+    }
+    if (customSubtitle) {
+      customSubtitle.textContent = minAmt > 0
+        ? `Minimum contribution for this category is ₦${minAmt.toLocaleString()}. You may enter any higher custom figure.`
+        : `Type any custom amount you wish to contribute, or tap one of the suggested quick chips below.`;
+    }
+    if (customInput) {
+      customInput.min = minAmt > 0 ? minAmt : 100;
+      if (!customInput.value || Number(customInput.value) <= 0 || (minAmt > 0 && Number(customInput.value) < minAmt)) {
+        customInput.value = minAmt > 0 ? minAmt : (paymentState.customAmount > 0 ? paymentState.customAmount : 5000);
+      }
       paymentState.customAmount = Number(customInput.value);
     }
   }

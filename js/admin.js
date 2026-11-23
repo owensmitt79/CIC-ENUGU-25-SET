@@ -1095,9 +1095,13 @@ function renderAdminCategories() {
   container.innerHTML = filtered.map(cat => {
     const isMonthly = cat.type === 'monthly';
     const isFixed = cat.type === 'fixed';
-    const typeLabel = isMonthly ? 'Monthly Assessment' : (isFixed ? 'Fixed Statutory Fee' : 'Open Contribution');
+    const isCustom = cat.type === 'custom';
+    const isAnyAmount = isCustom && (!cat.baseAmount || Number(cat.baseAmount) <= 0);
+    const typeLabel = isMonthly ? 'Monthly Assessment' : (isFixed ? 'Fixed Statutory Fee' : (isAnyAmount ? 'Open / Any Amount' : 'Custom Contribution'));
     const typeClass = isMonthly ? 'monthly' : (isFixed ? 'fixed' : 'custom');
-    const rateText = `₦${Number(cat.baseAmount || 0).toLocaleString()}${isMonthly ? ' / mo' : ''}`;
+    const rateText = isAnyAmount
+      ? '<span style="color: var(--emerald-600); font-weight: 800;">Any Amount (Custom)</span>'
+      : `₦${Number(cat.baseAmount || 0).toLocaleString()}${isMonthly ? ' / mo' : (isCustom ? ' (Min)' : '')}`;
     const collected = collectionsMap[cat.id] || 0;
     const payersCount = payersMap[cat.id] ? payersMap[cat.id].size : 0;
 
@@ -1132,7 +1136,7 @@ function renderAdminCategories() {
         <!-- Right: Amount, Toggle & Actions -->
         <div class="cat-card-right">
           <div class="cat-amount-display" style="cursor: pointer;" title="Click to quickly change rate" onclick="changeCategoryPriceQuick('${escapeHtml(cat.id)}')">
-            <div class="cat-amount-label">${isMonthly ? 'Monthly Unit Rate' : (isFixed ? 'Statutory Fee' : 'Default / Base')} <span style="font-size: 0.72rem; color: var(--cic-blue-600); font-weight: 600;">(Edit Rate ✏️)</span></div>
+            <div class="cat-amount-label">${isMonthly ? 'Monthly Unit Rate' : (isFixed ? 'Statutory Fee' : (isAnyAmount ? 'Contribution Mode' : 'Default / Min'))} <span style="font-size: 0.72rem; color: var(--cic-blue-600); font-weight: 600;">(Edit Rate ✏️)</span></div>
             <div class="cat-amount-val">${rateText}</div>
           </div>
 
@@ -1259,9 +1263,14 @@ window.openCategoryModal = function(catId) {
       idInput.style.background = 'var(--slate-100)';
     }
     if (typeSelect) typeSelect.value = cat.type || 'fixed';
-    if (amountInput) amountInput.value = cat.baseAmount || 0;
+    if (amountInput) amountInput.value = cat.baseAmount ?? 0;
     if (descInput) descInput.value = cat.description || '';
     if (activeInput) activeInput.checked = !!cat.active;
+    const isAnyAmount = cat.type === 'custom' && Number(cat.baseAmount || 0) <= 0;
+    const anyToggle = document.getElementById('catFormAnyAmountToggle');
+    const badge = document.getElementById('catFormAmountBadge');
+    if (anyToggle) anyToggle.checked = isAnyAmount;
+    if (badge) badge.style.display = isAnyAmount ? 'inline-block' : 'none';
   } else {
     if (modalTitle) modalTitle.textContent = 'Add New Payment Category';
     if (form) form.reset();
@@ -1270,8 +1279,12 @@ window.openCategoryModal = function(catId) {
       idInput.readOnly = false;
       idInput.style.background = 'var(--white)';
     }
-    if (amountInput) amountInput.value = 10000;
+    if (amountInput) amountInput.value = 0;
     if (activeInput) activeInput.checked = true;
+    const anyToggle = document.getElementById('catFormAnyAmountToggle');
+    const badge = document.getElementById('catFormAmountBadge');
+    if (anyToggle) anyToggle.checked = true;
+    if (badge) badge.style.display = 'inline-block';
   }
 
   handleCatTypeChange(typeSelect ? typeSelect.value : 'fixed');
@@ -1300,13 +1313,65 @@ window.autoGenerateCategorySlug = function(nameVal) {
 
 window.handleCatTypeChange = function(type) {
   const label = document.getElementById('catFormAmountLabel');
-  if (!label) return;
+  const anyAmountWrap = document.getElementById('catFormAnyAmountWrap');
+  const amountInput = document.getElementById('catFormBaseAmount');
+  const badge = document.getElementById('catFormAmountBadge');
+  const anyToggle = document.getElementById('catFormAnyAmountToggle');
+
   if (type === 'monthly') {
-    label.innerHTML = `Monthly Assessment Rate (₦ / Month) <span style="color: red;">*</span>`;
+    if (label) label.innerHTML = `Monthly Assessment Rate (₦ / Month) <span style="color: red;">*</span>`;
+    if (anyAmountWrap) anyAmountWrap.style.display = 'none';
+    if (badge) badge.style.display = 'none';
+    if (amountInput) {
+      amountInput.min = '500';
+      amountInput.placeholder = 'e.g. 5000';
+      if (Number(amountInput.value || 0) <= 0) amountInput.value = 5000;
+    }
   } else if (type === 'fixed') {
-    label.innerHTML = `Approved Statutory Fee (₦) <span style="color: red;">*</span>`;
+    if (label) label.innerHTML = `Approved Statutory Fee (₦) <span style="color: red;">*</span>`;
+    if (anyAmountWrap) anyAmountWrap.style.display = 'none';
+    if (badge) badge.style.display = 'none';
+    if (amountInput) {
+      amountInput.min = '100';
+      amountInput.placeholder = 'e.g. 25000';
+      if (Number(amountInput.value || 0) <= 0) amountInput.value = 25000;
+    }
   } else {
-    label.innerHTML = `Default / Minimum Contribution (₦) <span style="color: red;">*</span>`;
+    // Open / Custom Contribution
+    if (label) label.innerHTML = `Default / Minimum Contribution (₦)`;
+    if (anyAmountWrap) anyAmountWrap.style.display = 'block';
+    if (amountInput) {
+      amountInput.min = '0';
+      amountInput.placeholder = 'e.g. 0 for Any Amount (Custom)';
+    }
+    const isZero = Number(amountInput ? amountInput.value : 0) <= 0;
+    if (anyToggle) anyToggle.checked = isZero;
+    if (badge) badge.style.display = isZero ? 'inline-block' : 'none';
+  }
+};
+
+window.handleAnyAmountToggle = function(checked) {
+  const amountInput = document.getElementById('catFormBaseAmount');
+  const badge = document.getElementById('catFormAmountBadge');
+  if (checked) {
+    if (amountInput) amountInput.value = 0;
+    if (badge) badge.style.display = 'inline-block';
+  } else {
+    if (amountInput && Number(amountInput.value || 0) === 0) {
+      amountInput.value = 5000;
+    }
+    if (badge) badge.style.display = 'none';
+  }
+};
+
+window.handleCatAmountInput = function(val) {
+  const typeSelect = document.getElementById('catFormType');
+  if (typeSelect && typeSelect.value === 'custom') {
+    const anyToggle = document.getElementById('catFormAnyAmountToggle');
+    const badge = document.getElementById('catFormAmountBadge');
+    const isZero = Number(val || 0) <= 0;
+    if (anyToggle) anyToggle.checked = isZero;
+    if (badge) badge.style.display = isZero ? 'inline-block' : 'none';
   }
 };
 
@@ -1449,18 +1514,20 @@ window.changeCategoryPriceQuick = function(catId) {
   if (!cat) return;
 
   const currentPrice = Number(cat.baseAmount || 0);
+  const isCustom = cat.type === 'custom';
   const promptLabel = cat.type === 'monthly'
     ? `Set new Monthly Unit Rate in ₦ for "${cat.name}":\n(Currently ₦${currentPrice.toLocaleString()} / month)`
     : cat.type === 'fixed'
     ? `Set new Approved Statutory Fee in ₦ for "${cat.name}":\n(Currently ₦${currentPrice.toLocaleString()})`
-    : `Set new Default / Suggested Amount in ₦ for "${cat.name}":\n(Currently ₦${currentPrice.toLocaleString()})`;
+    : `Set new Default / Minimum Contribution in ₦ for "${cat.name}":\n(Enter 0 for "Any Amount / Custom Amount" with no minimum - currently ${currentPrice <= 0 ? 'Any Amount (Custom)' : '₦' + currentPrice.toLocaleString()})`;
 
-  const inputVal = prompt(promptLabel, currentPrice);
+  const defaultPromptVal = (isCustom && currentPrice <= 0) ? '0' : currentPrice;
+  const inputVal = prompt(promptLabel, defaultPromptVal);
   if (inputVal === null) return; // user cancelled
 
   const cleanNum = Number(String(inputVal).replace(/[^0-9.]/g, ''));
   if (isNaN(cleanNum) || cleanNum < 0) {
-    alert('Please enter a valid positive amount in Naira (e.g. 5000, 10000, 25000).');
+    alert('Please enter a valid amount in Naira (enter 0 for Any Amount / Custom Amount).');
     return;
   }
 
@@ -1482,7 +1549,10 @@ window.changeCategoryPriceQuick = function(catId) {
   if (typeof filterAndRenderPaymentsTable === 'function') filterAndRenderPaymentsTable();
 
   if (typeof showReceiptToast === 'function') {
-    showReceiptToast(`✓ Price for "${cat.name}" updated to ₦${cleanNum.toLocaleString()}${cat.type === 'monthly' ? ' / month' : ''}`, 'success');
+    const displayRate = isCustom && cleanNum <= 0
+      ? 'Any Amount (Custom Amount)'
+      : `₦${cleanNum.toLocaleString()}${cat.type === 'monthly' ? ' / month' : ''}`;
+    showReceiptToast(`✓ Price for "${cat.name}" updated to ${displayRate}`, 'success');
   }
 };
 
