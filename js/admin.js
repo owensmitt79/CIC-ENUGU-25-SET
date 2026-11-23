@@ -4,10 +4,10 @@
  * category manager, CSV export, and content management.
  */
 
-const isAdminPage = (typeof window !== 'undefined') && 
+const isAdminPage = (typeof window !== 'undefined') &&
   (window.location.pathname.toLowerCase().endsWith('admin.html') || window.location.pathname.toLowerCase().includes('/admin.html'));
 
-let isAdminAuthenticated = (typeof sessionStorage !== 'undefined') && 
+let isAdminAuthenticated = (typeof sessionStorage !== 'undefined') &&
   sessionStorage.getItem('cic_admin_logged_in') === 'true';
 
 if (isAdminPage && !isAdminAuthenticated) {
@@ -21,7 +21,7 @@ if (isAdminPage && !isAdminAuthenticated) {
 }
 
 // Cross-tab real-time pulse synchronization for payments, dues, categories, news, and gallery
-window.addEventListener('storage', function(e) {
+window.addEventListener('storage', function (e) {
   if (e.key === 'haa_payment_pulse' || e.key === 'haa_payments_v1' || e.key === 'haa_categories_pulse' || e.key === 'haa_categories_v1') {
     if (typeof loadAdminDashboardData === 'function') loadAdminDashboardData();
     if (typeof filterAndRenderPaymentsTable === 'function') filterAndRenderPaymentsTable();
@@ -42,7 +42,7 @@ window.addEventListener('storage', function(e) {
 /**
  * Global Bulletproof Tab & Pane Switcher for Admin Navigation Bar
  */
-window.switchAdminPane = function(paneId) {
+window.switchAdminPane = function (paneId) {
   if (!paneId) return;
 
   // Map alias panes for News & Gallery
@@ -163,7 +163,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Safely update gate display credentials if helper exists
   if (typeof updateAdminGateCredentialsDisplay === 'function') {
-    try { updateAdminGateCredentialsDisplay(); } catch (_) {}
+    try { updateAdminGateCredentialsDisplay(); } catch (_) { }
   }
 
   // Load Admin Dashboard directly on admin page
@@ -253,7 +253,7 @@ document.addEventListener('DOMContentLoaded', () => {
         alert(`Monthly Dues rate successfully updated to ₦${newRate.toLocaleString()} / Month!`);
         loadAdminDashboardData();
         renderAdminMonthlyDuesTable();
-        
+
         // Update public view
         if (typeof updateAmountConfigView === 'function') {
           updateAmountConfigView();
@@ -386,7 +386,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // Pulse storage for live cross-tab updates
       try {
         localStorage.setItem('haa_payment_pulse', Date.now().toString());
-      } catch (_) {}
+      } catch (_) { }
 
       // Keep Members Directory synchronized with Active status
       try {
@@ -408,7 +408,7 @@ document.addEventListener('DOMContentLoaded', () => {
           memberMatch.lastReceiptNumber = receiptNumber;
           DataStore.saveMembers(members);
         }
-      } catch (err) {}
+      } catch (err) { }
 
       // Refresh admin tables and KPI cards
       loadAdminDashboardData();
@@ -434,9 +434,9 @@ document.addEventListener('DOMContentLoaded', () => {
 /**
  * Admin Credentials & Gate Display Helpers
  */
-window.updateAdminGateCredentialsDisplay = function() {
-  const maskedEmail = (typeof DataStore !== 'undefined' && DataStore.getMaskedAdminEmail) 
-    ? DataStore.getMaskedAdminEmail() 
+window.updateAdminGateCredentialsDisplay = function () {
+  const maskedEmail = (typeof DataStore !== 'undefined' && DataStore.getMaskedAdminEmail)
+    ? DataStore.getMaskedAdminEmail()
     : 'ad***@***.org';
 
   const settingsPinEl = document.getElementById('displaySettingsPin');
@@ -449,7 +449,7 @@ window.updateAdminGateCredentialsDisplay = function() {
   if (settingEmailInput) settingEmailInput.value = '';
 };
 
-window.updateAdminSecurityCredentials = async function(e) {
+window.updateAdminSecurityCredentials = async function (e) {
   if (e && e.preventDefault) e.preventDefault();
 
   const currentPin = (document.getElementById('settingCurrentPin')?.value || '').trim();
@@ -563,7 +563,7 @@ try {
   if (urlParams.get('openAdmin') === 'true' || urlParams.get('admin') === 'true') {
     setTimeout(openAdminPortal, 250);
   }
-} catch (e) {}
+} catch (e) { }
 
 function closeAdminPortal() {
   const overlay = document.getElementById('adminOverlay');
@@ -658,13 +658,13 @@ function setElText(id, text) {
 
 let activeLedgerCategory = 'ALL';
 
-window.handleAdminCategoryFilterChange = function(cat) {
+window.handleAdminCategoryFilterChange = function (cat) {
   activeLedgerCategory = cat || 'ALL';
   updateActiveLedgerChipsUI();
   filterAndRenderPaymentsTable();
 };
 
-window.setLedgerCategoryChip = function(cat) {
+window.setLedgerCategoryChip = function (cat) {
   activeLedgerCategory = cat || 'ALL';
   const selectEl = document.getElementById('adminCategoryFilter');
   if (selectEl) selectEl.value = activeLedgerCategory;
@@ -839,7 +839,7 @@ function filterAndRenderPaymentsTable() {
   }).join('');
 }
 
-window.viewReceiptInAdmin = function(ref) {
+window.viewReceiptInAdmin = function (ref) {
   if (typeof ReceiptEngine !== 'undefined' && ReceiptEngine.openOfficialReceiptModal) {
     ReceiptEngine.openOfficialReceiptModal(ref);
   } else if (typeof openOfficialReceiptModal === 'function') {
@@ -852,7 +852,7 @@ window.viewReceiptInAdmin = function(ref) {
   }
 };
 
-window.printReceiptDirect = function(ref) {
+window.printReceiptDirect = function (ref) {
   if (typeof ReceiptEngine !== 'undefined' && ReceiptEngine.downloadReceiptPdf) {
     ReceiptEngine.downloadReceiptPdf(ref);
   } else if (typeof openOfficialReceiptModal === 'function') {
@@ -872,7 +872,7 @@ function exportPaymentsToCSV() {
   }
 
   const headers = ['Reference', 'Receipt Number', 'Payer Name', 'Phone', 'Email', 'Class Year', 'Dues Category', 'Coverage & Description', 'Amount (NGN)', 'Gateway', 'Channel', 'Status', 'Timestamp'];
-  
+
   const rows = payments.map(p => [
     `"${p.reference || ''}"`,
     `"${p.receiptNumber || ''}"`,
@@ -1201,7 +1201,7 @@ function filterAndRenderAdminCategories() {
   renderAdminCategories();
 }
 
-window.setCategoryFilter = function(filterType) {
+window.setCategoryFilter = function (filterType) {
   adminCategoryFilterType = filterType;
   const chipContainer = document.getElementById('categoryFilterChips');
   if (chipContainer) {
@@ -1213,7 +1213,7 @@ window.setCategoryFilter = function(filterType) {
   renderAdminCategories();
 };
 
-window.toggleCategoryStatus = function(catIdOrIdx) {
+window.toggleCategoryStatus = function (catIdOrIdx) {
   const cats = DataStore.getCategories();
   let cat = null;
   if (typeof catIdOrIdx === 'number') {
@@ -1236,7 +1236,7 @@ window.toggleCategoryStatus = function(catIdOrIdx) {
   }
 };
 
-window.openCategoryModal = function(catId) {
+window.openCategoryModal = function (catId) {
   const overlay = document.getElementById('categoryModalOverlay');
   const modalTitle = document.getElementById('categoryModalTitle');
   const form = document.getElementById('categoryControllerForm');
@@ -1293,12 +1293,12 @@ window.openCategoryModal = function(catId) {
   if (nameInput) nameInput.focus();
 };
 
-window.closeCategoryModal = function() {
+window.closeCategoryModal = function () {
   const overlay = document.getElementById('categoryModalOverlay');
   if (overlay) overlay.classList.remove('active');
 };
 
-window.autoGenerateCategorySlug = function(nameVal) {
+window.autoGenerateCategorySlug = function (nameVal) {
   const origId = document.getElementById('catFormOriginalId');
   if (origId && origId.value) return; // Editing existing, don't change slug
 
@@ -1312,7 +1312,7 @@ window.autoGenerateCategorySlug = function(nameVal) {
   }
 };
 
-window.handleCatTypeChange = function(type) {
+window.handleCatTypeChange = function (type) {
   const label = document.getElementById('catFormAmountLabel');
   const anyAmountWrap = document.getElementById('catFormAnyAmountWrap');
   const amountInput = document.getElementById('catFormBaseAmount');
@@ -1351,7 +1351,7 @@ window.handleCatTypeChange = function(type) {
   }
 };
 
-window.handleAnyAmountToggle = function(checked) {
+window.handleAnyAmountToggle = function (checked) {
   const amountInput = document.getElementById('catFormBaseAmount');
   const badge = document.getElementById('catFormAmountBadge');
   if (checked) {
@@ -1365,7 +1365,7 @@ window.handleAnyAmountToggle = function(checked) {
   }
 };
 
-window.handleCatAmountInput = function(val) {
+window.handleCatAmountInput = function (val) {
   const typeSelect = document.getElementById('catFormType');
   if (typeSelect && typeSelect.value === 'custom') {
     const anyToggle = document.getElementById('catFormAnyAmountToggle');
@@ -1376,7 +1376,7 @@ window.handleCatAmountInput = function(val) {
   }
 };
 
-window.saveCategoryForm = function(event) {
+window.saveCategoryForm = function (event) {
   if (event) event.preventDefault();
 
   const origId = (document.getElementById('catFormOriginalId').value || '').trim();
@@ -1468,7 +1468,7 @@ window.saveCategoryForm = function(event) {
 /**
  * 1-Click Fast Rename for any Dues Stream
  */
-window.renameCategoryQuick = function(catId) {
+window.renameCategoryQuick = function (catId) {
   const cats = DataStore.getCategories();
   const cat = cats.find(c => c.id === catId);
   if (!cat) return;
@@ -1509,7 +1509,7 @@ window.renameCategoryQuick = function(catId) {
 /**
  * 1-Click Fast Price / Rate Adjustment for any Dues Stream
  */
-window.changeCategoryPriceQuick = function(catId) {
+window.changeCategoryPriceQuick = function (catId) {
   const cats = DataStore.getCategories();
   const cat = cats.find(c => c.id === catId);
   if (!cat) return;
@@ -1519,8 +1519,8 @@ window.changeCategoryPriceQuick = function(catId) {
   const promptLabel = cat.type === 'monthly'
     ? `Set new Monthly Unit Rate in ₦ for "${cat.name}":\n(Currently ₦${currentPrice.toLocaleString()} / month)`
     : cat.type === 'fixed'
-    ? `Set new Approved Statutory Fee in ₦ for "${cat.name}":\n(Currently ₦${currentPrice.toLocaleString()})`
-    : `Set new Default / Minimum Contribution in ₦ for "${cat.name}":\n(Enter 0 for "Any Amount / Custom Amount" with no minimum - currently ${currentPrice <= 0 ? 'Any Amount (Custom)' : '₦' + currentPrice.toLocaleString()})`;
+      ? `Set new Approved Statutory Fee in ₦ for "${cat.name}":\n(Currently ₦${currentPrice.toLocaleString()})`
+      : `Set new Default / Minimum Contribution in ₦ for "${cat.name}":\n(Enter 0 for "Any Amount / Custom Amount" with no minimum - currently ${currentPrice <= 0 ? 'Any Amount (Custom)' : '₦' + currentPrice.toLocaleString()})`;
 
   const defaultPromptVal = (isCustom && currentPrice <= 0) ? '0' : currentPrice;
   const inputVal = prompt(promptLabel, defaultPromptVal);
@@ -1560,7 +1560,7 @@ window.changeCategoryPriceQuick = function(catId) {
 /**
  * Unrestricted Delete for ANY Dues item
  */
-window.deleteCategory = function(catId) {
+window.deleteCategory = function (catId) {
   const cats = DataStore.getCategories();
   const cat = cats.find(c => c.id === catId);
   if (!cat) return;
@@ -1579,7 +1579,7 @@ window.deleteCategory = function(catId) {
   }
 };
 
-window.viewCategoryPayersInLedger = function(catName) {
+window.viewCategoryPayersInLedger = function (catName) {
   // 1. Switch to Payments tab
   if (typeof switchAdminPane === 'function') {
     switchAdminPane('adminPane_Payments');
@@ -1599,7 +1599,7 @@ window.viewCategoryPayersInLedger = function(catName) {
   }, 100);
 };
 
-window.resetDefaultCategories = function() {
+window.resetDefaultCategories = function () {
   if (confirm('Are you sure you want to reset all payment categories to the association standard defaults?\n\nCustom categories will be replaced with the 10 approved general assembly dues streams.')) {
     DataStore.resetCategories();
     localStorage.setItem('haa_payment_pulse', Date.now().toString());
@@ -1612,7 +1612,7 @@ window.resetDefaultCategories = function() {
   }
 };
 
-window.clearAllCategories = function() {
+window.clearAllCategories = function () {
   const cats = DataStore.getCategories();
   if (!cats || cats.length === 0) {
     if (typeof showReceiptToast === 'function') {
@@ -1685,7 +1685,7 @@ async function syncAdminPaymentsFromCloud() {
           syncAdminPaymentsFromCloud();
         })
         .subscribe();
-    } catch (e) {}
+    } catch (e) { }
   }
 }
 
@@ -1693,7 +1693,7 @@ async function syncAdminPaymentsFromCloud() {
  * Reset Financial Reporting & Overview to ₦0
  * Clears both LocalStorage DataStore and Supabase payments table
  */
-window.resetSystemFinancialData = async function() {
+window.resetSystemFinancialData = async function () {
   const confirmMsg = 'Are you sure you want to reset the Contributions Ledger and Financial Reporting to ₦0?\n\n' +
     '• All transaction receipts, ledger entries, and revenue counters will reset to 0\n' +
     '• Overview KPI statistics will be reset to ₦0\n' +
@@ -1719,7 +1719,7 @@ window.resetSystemFinancialData = async function() {
     try {
       localStorage.setItem('haa_payment_pulse', Date.now().toString());
       localStorage.setItem('haa_sync_pulse', Date.now().toString());
-    } catch (_) {}
+    } catch (_) { }
 
     loadAdminDashboardData();
     if (typeof filterAndRenderPaymentsTable === 'function') filterAndRenderPaymentsTable();
@@ -1738,7 +1738,7 @@ window.resetSystemFinancialData = async function() {
 /**
  * Full System Reset (Keep Admin Login)
  */
-window.resetEntireSystem = function() {
+window.resetEntireSystem = function () {
   const confirmMsg = '⚠️ FULL SYSTEM RESET WARNING\n\n' +
     'Are you sure you want to perform a complete system reset?\n\n' +
     '• Overview and all financial ledgers will reset to ₦0\n' +
@@ -1778,7 +1778,7 @@ function formatDisplayDate(dateStr) {
   return d.toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
 }
 
-window.handleQuickEventFile = function(event) {
+window.handleQuickEventFile = function (event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
 
@@ -1808,7 +1808,7 @@ window.handleQuickEventFile = function(event) {
   });
 };
 
-window.clearQuickEventPreview = function() {
+window.clearQuickEventPreview = function () {
   const fileInput = document.getElementById('quickEventImageFile');
   const dataUrlHidden = document.getElementById('quickEventDataUrl');
   const previewBox = document.getElementById('quickEventPreviewBox');
@@ -1820,7 +1820,7 @@ window.clearQuickEventPreview = function() {
   if (previewBox) previewBox.style.display = 'none';
 };
 
-window.focusEventUpload = function() {
+window.focusEventUpload = function () {
   const titleInput = document.getElementById('quickEventTitle');
   if (titleInput) {
     titleInput.focus();
@@ -1828,7 +1828,7 @@ window.focusEventUpload = function() {
   }
 };
 
-window.handleQuickEventUpload = function(event) {
+window.handleQuickEventUpload = function (event) {
   event.preventDefault();
 
   const editId = (document.getElementById('eventEditId')?.value || '').trim();
@@ -1900,7 +1900,7 @@ window.handleQuickEventUpload = function(event) {
   }
 };
 
-window.editAdminEvent = function(id) {
+window.editAdminEvent = function (id) {
   const item = DataStore.findEventById(id);
   if (!item) {
     alert('Event not found.');
@@ -1959,7 +1959,7 @@ window.editAdminEvent = function(id) {
   }
 };
 
-window.cancelQuickEventEdit = function() {
+window.cancelQuickEventEdit = function () {
   const form = document.getElementById('quickEventUploadForm');
   const editIdInput = document.getElementById('eventEditId');
   const formTitle = document.getElementById('quickEventFormTitle');
@@ -1980,7 +1980,7 @@ window.cancelQuickEventEdit = function() {
   if (btnCancel) btnCancel.style.display = 'none';
 };
 
-window.deleteAdminEvent = function(id) {
+window.deleteAdminEvent = function (id) {
   const item = DataStore.findEventById(id);
   const title = item ? item.title : 'this event';
 
@@ -2002,7 +2002,7 @@ window.deleteAdminEvent = function(id) {
   }
 };
 
-window.deleteEvent = function(idx) {
+window.deleteEvent = function (idx) {
   const events = DataStore.getEvents();
   if (events && events[idx]) {
     deleteAdminEvent(events[idx].id);
@@ -2227,7 +2227,7 @@ function initAdminProjectsStudio() {
   }
 
   // Core file upload processor
-  window.processProjectImageFile = function(file) {
+  window.processProjectImageFile = function (file) {
     if (!file) return;
     if (!file.type || !file.type.startsWith('image/')) {
       alert('Please select a valid image file (PNG, JPG, JPEG, WEBP, or GIF).');
@@ -2260,13 +2260,13 @@ function initAdminProjectsStudio() {
   };
 
   // Browse files trigger
-  window.triggerProjectImageBrowse = function() {
+  window.triggerProjectImageBrowse = function () {
     const fileInput = document.getElementById('projectImageFileInput');
     if (fileInput) fileInput.click();
   };
 
   // File input change handler
-  window.handleProjectImageUpload = function(event) {
+  window.handleProjectImageUpload = function (event) {
     const file = event.target && event.target.files ? event.target.files[0] : null;
     if (file) {
       window.processProjectImageFile(file);
@@ -2274,7 +2274,7 @@ function initAdminProjectsStudio() {
   };
 
   // Remove uploaded image & reset to default
-  window.removeProjectUploadedImage = function() {
+  window.removeProjectUploadedImage = function () {
     const imgInput = document.getElementById('newProjectImage');
     if (imgInput) imgInput.value = 'images/campus.jpg';
 
@@ -2296,7 +2296,7 @@ function initAdminProjectsStudio() {
   };
 
   // Toggle optional URL override
-  window.toggleProjectUrlInput = function() {
+  window.toggleProjectUrlInput = function () {
     const grp = document.getElementById('projectUrlOverrideGroup');
     const btn = document.getElementById('toggleProjectUrlBtn');
     if (!grp) return;
@@ -2312,7 +2312,7 @@ function initAdminProjectsStudio() {
   };
 
   // Apply custom URL override
-  window.applyProjectUrlOverride = function() {
+  window.applyProjectUrlOverride = function () {
     const input = document.getElementById('projectUrlOverrideInput');
     if (!input || !input.value.trim()) {
       alert('Please enter a valid image URL.');
@@ -2362,7 +2362,7 @@ function initAdminProjectsStudio() {
   }
 
   // Clear all projects helper for full admin control
-  window.clearAllAdminProjects = function() {
+  window.clearAllAdminProjects = function () {
     const count = DataStore.getProjects().length;
     if (count === 0) {
       alert('There are currently no projects in the directory.');
@@ -2381,7 +2381,7 @@ function initAdminProjectsStudio() {
   };
 
   // Bind preset helper globally for backwards compatibility
-  window.setProjectStudioImage = function(url) {
+  window.setProjectStudioImage = function (url) {
     if (imageInput) {
       imageInput.value = url;
       const thumb = document.getElementById('projectUploadThumb');
@@ -2473,7 +2473,7 @@ function initAdminProjectsStudio() {
 /**
  * Reset Project Studio Form
  */
-window.resetProjectStudioForm = function() {
+window.resetProjectStudioForm = function () {
   const form = document.getElementById('adminCreateProjectForm');
   if (form) form.reset();
 
@@ -2542,7 +2542,7 @@ window.resetProjectStudioForm = function() {
 /**
  * Cancel Project Edit and Return
  */
-window.cancelProjectEdit = function() {
+window.cancelProjectEdit = function () {
   resetProjectStudioForm();
   switchToProjectsTab();
 };
@@ -2721,7 +2721,7 @@ function renderAdminProjects() {
 /**
  * Edit Project from Admin
  */
-window.editProjectInAdmin = function(projectId) {
+window.editProjectInAdmin = function (projectId) {
   const prj = DataStore.findProjectById(projectId);
   if (!prj) {
     alert('Project could not be found.');
@@ -2787,7 +2787,7 @@ window.editProjectInAdmin = function(projectId) {
 /**
  * Record a Manual or Direct Donation Allocation to a Project
  */
-window.quickAddProjectDonation = function(projectId) {
+window.quickAddProjectDonation = function (projectId) {
   const prj = DataStore.findProjectById(projectId);
   if (!prj) return;
 
@@ -2842,7 +2842,7 @@ window.quickAddProjectDonation = function(projectId) {
 /**
  * Toggle Project Status between active, completed, and paused
  */
-window.toggleProjectStatus = function(projectId) {
+window.toggleProjectStatus = function (projectId) {
   const prj = DataStore.findProjectById(projectId);
   if (!prj) return;
 
@@ -2868,7 +2868,7 @@ window.toggleProjectStatus = function(projectId) {
 /**
  * Tab Switching Helpers
  */
-window.switchToCreateProjectTab = function() {
+window.switchToCreateProjectTab = function () {
   document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.admin-pane').forEach(p => p.classList.remove('active'));
 
@@ -2886,7 +2886,7 @@ window.switchToCreateProjectTab = function() {
   }
 };
 
-window.switchToProjectsTab = function() {
+window.switchToProjectsTab = function () {
   document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.admin-pane').forEach(p => p.classList.remove('active'));
 
@@ -2899,11 +2899,11 @@ window.switchToProjectsTab = function() {
   renderAdminProjects();
 };
 
-window.viewProjectFromAdmin = function(projectId) {
+window.viewProjectFromAdmin = function (projectId) {
   window.open('projects.html', '_blank');
 };
 
-window.deleteProjectInAdmin = function(projectId) {
+window.deleteProjectInAdmin = function (projectId) {
   const projects = DataStore.getProjects();
   const prj = projects.find(p => p.id === projectId);
   if (!prj) return;
@@ -2935,7 +2935,7 @@ function escapeHtml(str) {
 /**
  * Quick News & Announcement Ingestion Handlers
  */
-window.handleQuickNewsFile = function(event) {
+window.handleQuickNewsFile = function (event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
 
@@ -2964,7 +2964,7 @@ window.handleQuickNewsFile = function(event) {
   });
 };
 
-window.clearQuickNewsPreview = function() {
+window.clearQuickNewsPreview = function () {
   window._quickNewsUploadedDataUrl = null;
   const fileInput = document.getElementById('quickNewsImageFile');
   const previewBox = document.getElementById('quickNewsPreviewBox');
@@ -2977,7 +2977,7 @@ window.clearQuickNewsPreview = function() {
   if (urlInput) urlInput.value = 'images/campus.jpg';
 };
 
-window.handleQuickNewsUpload = function(event) {
+window.handleQuickNewsUpload = function (event) {
   if (event && event.preventDefault) event.preventDefault();
 
   const title = (document.getElementById('quickNewsTitle')?.value || '').trim();
@@ -3132,7 +3132,7 @@ function initAdminNewsStudio() {
   }
 }
 
-window.toggleAdminNewsForm = function(forceOpen) {
+window.toggleAdminNewsForm = function (forceOpen) {
   if (typeof switchNewsGallerySubtab === 'function') {
     switchNewsGallerySubtab('news');
   }
@@ -3147,7 +3147,7 @@ window.toggleAdminNewsForm = function(forceOpen) {
   }
 };
 
-window.cancelNewsEdit = function() {
+window.cancelNewsEdit = function () {
   const card = document.getElementById('adminNewsFormCard');
   const form = document.getElementById('adminNewsForm');
   const editId = document.getElementById('newsEditId');
@@ -3176,7 +3176,7 @@ window.cancelNewsEdit = function() {
   if (card) card.style.display = 'none';
 };
 
-window.editNewsInAdmin = function(newsId) {
+window.editNewsInAdmin = function (newsId) {
   const item = DataStore.findNewsById(newsId);
   if (!item) {
     alert('Announcement not found.');
@@ -3225,7 +3225,7 @@ window.editNewsInAdmin = function(newsId) {
   if (titleInput) titleInput.focus();
 };
 
-window.deleteNewsInAdmin = function(newsId) {
+window.deleteNewsInAdmin = function (newsId) {
   const item = DataStore.findNewsById(newsId);
   if (!item) return;
 
@@ -3247,7 +3247,7 @@ window.deleteNewsInAdmin = function(newsId) {
   }
 };
 
-window.previewNewsArticleInAdmin = function(newsId) {
+window.previewNewsArticleInAdmin = function (newsId) {
   const item = DataStore.findNewsById(newsId);
   if (!item) return;
 
@@ -3275,7 +3275,7 @@ window.previewNewsArticleInAdmin = function(newsId) {
   }
 };
 
-window.toggleSelectAllAdminNews = function(masterCheckbox) {
+window.toggleSelectAllAdminNews = function (masterCheckbox) {
   const checkboxes = document.querySelectorAll('.admin-news-item-checkbox');
   checkboxes.forEach(cb => {
     cb.checked = masterCheckbox.checked;
@@ -3283,7 +3283,7 @@ window.toggleSelectAllAdminNews = function(masterCheckbox) {
   handleAdminNewsCheckboxChange();
 };
 
-window.handleAdminNewsCheckboxChange = function() {
+window.handleAdminNewsCheckboxChange = function () {
   const checkboxes = Array.from(document.querySelectorAll('.admin-news-item-checkbox'));
   const checked = checkboxes.filter(cb => cb.checked);
   const master = document.getElementById('selectAllAdminNewsCheckbox');
@@ -3325,7 +3325,7 @@ window.handleAdminNewsCheckboxChange = function() {
   }
 };
 
-window.deleteSelectedAdminNews = function() {
+window.deleteSelectedAdminNews = function () {
   const checkboxes = Array.from(document.querySelectorAll('.admin-news-item-checkbox:checked'));
   if (checkboxes.length === 0) return;
 
@@ -3347,7 +3347,7 @@ window.deleteSelectedAdminNews = function() {
   alert(`✓ Successfully deleted ${count} announcement(s).`);
 };
 
-window.deleteAllAdminNews = function() {
+window.deleteAllAdminNews = function () {
   const newsList = DataStore.getNews();
   if (newsList.length === 0) {
     alert('There is no uploaded information to delete.');
@@ -3469,7 +3469,7 @@ function renderAdminNews() {
 
 window.renderAdminNews = renderAdminNews;
 
-window.switchNewsGallerySubtab = function(tab) {
+window.switchNewsGallerySubtab = function (tab) {
   const newsSec = document.getElementById('adminNewsSection');
   const gallerySec = document.getElementById('adminGallerySection');
   const mediaSec = document.getElementById('adminMediaSection');
@@ -3516,7 +3516,7 @@ window.switchNewsGallerySubtab = function(tab) {
   updateNewsGalleryBadgeCounts();
 };
 
-window.updateNewsGalleryBadgeCounts = function() {
+window.updateNewsGalleryBadgeCounts = function () {
   if (typeof DataStore !== 'undefined') {
     const newsList = DataStore.getNews() || [];
     const galleryList = DataStore.getGallery() || [];
@@ -3538,12 +3538,12 @@ window.updateNewsGalleryBadgeCounts = function() {
   }
 };
 
-window.switchToNewsTab = function() {
+window.switchToNewsTab = function () {
   switchAdminPane('adminPane_NewsGallery');
   switchNewsGallerySubtab('news');
 };
 
-window.switchToGalleryTab = function() {
+window.switchToGalleryTab = function () {
   switchAdminPane('adminPane_NewsGallery');
   switchNewsGallerySubtab('gallery');
 };
@@ -3553,7 +3553,7 @@ window.switchToGalleryTab = function() {
  * Uploaded Media & Images Manager Controller (Delete Space)
  * ============================================================================
  */
-window.getAllUploadedMedia = function() {
+window.getAllUploadedMedia = function () {
   const media = [];
 
   // 1. Alumni Photo Gallery
@@ -3643,7 +3643,7 @@ window.getAllUploadedMedia = function() {
   return media;
 };
 
-window.renderAdminMediaLibrary = function() {
+window.renderAdminMediaLibrary = function () {
   const container = document.getElementById('adminMediaLibraryGrid');
   if (!container) return;
 
@@ -3719,7 +3719,7 @@ window.renderAdminMediaLibrary = function() {
   `).join('');
 };
 
-window.previewMediaItem = function(id, type) {
+window.previewMediaItem = function (id, type) {
   const media = window.getAllUploadedMedia().find(m => m.id === id && m.type === type);
   if (!media) return;
 
@@ -3755,7 +3755,7 @@ window.previewMediaItem = function(id, type) {
   }
 };
 
-window.deleteUploadedMediaImage = function(type, id) {
+window.deleteUploadedMediaImage = function (type, id) {
   const media = window.getAllUploadedMedia().find(m => m.id === id && m.type === type);
   const titleName = media ? `"${media.title}"` : 'this image';
 
@@ -3767,7 +3767,7 @@ window.deleteUploadedMediaImage = function(type, id) {
     DataStore.deleteGalleryItem(id);
     const sb = typeof getSupabaseClientInstance === 'function' ? getSupabaseClientInstance() : null;
     if (sb && typeof sb.from === 'function') {
-      sb.from('gallery').delete().eq('id', id).then(() => {}).catch(err => console.warn('[Gallery] Supabase delete note:', err));
+      sb.from('gallery').delete().eq('id', id).then(() => { }).catch(err => console.warn('[Gallery] Supabase delete note:', err));
       if (sb.storage && media && media.image) {
         let storagePath = '';
         if (media.image.includes('gallery-media/')) {
@@ -3776,7 +3776,7 @@ window.deleteUploadedMediaImage = function(type, id) {
           storagePath = media.image;
         }
         if (storagePath) {
-          sb.storage.from('gallery-media').remove([storagePath]).catch(() => {});
+          sb.storage.from('gallery-media').remove([storagePath]).catch(() => { });
         }
       }
     }
@@ -3915,7 +3915,7 @@ function getSupabaseClientInstance() {
     try {
       window.supabaseClient = window.supabase.createClient('https://kyyoahufvlahubrkxgyo.supabase.co', 'sb_publishable_qAVO4TSs5DGJJnNMI_cn1A_TZ35Qb_J');
       return window.supabaseClient;
-    } catch (_) {}
+    } catch (_) { }
   }
   return null;
 }
@@ -4006,7 +4006,7 @@ async function syncGalleryWithSupabase() {
 }
 window.syncGalleryWithSupabase = syncGalleryWithSupabase;
 
-window.handleGalleryFileSelect = function(event) {
+window.handleGalleryFileSelect = function (event) {
   const file = event.target.files && event.target.files[0];
   if (file) {
     window._pendingGalleryFile = file;
@@ -4053,7 +4053,7 @@ function handleGalleryPhotoUpload(file) {
   });
 }
 
-window.handleGalleryUrlInput = function(val) {
+window.handleGalleryUrlInput = function (val) {
   val = (val || '').trim();
   const previewBox = document.getElementById('galleryPhotoPreviewBox');
   const previewImg = document.getElementById('galleryPreviewImg');
@@ -4081,7 +4081,7 @@ window.handleGalleryUrlInput = function(val) {
   }
 };
 
-window.setGalleryPreset = function(url, title, category, caption) {
+window.setGalleryPreset = function (url, title, category, caption) {
   const urlInput = document.getElementById('galleryPhotoUrlInput');
   const titleInput = document.getElementById('galleryPhotoTitleInput');
   const catSelect = document.getElementById('galleryPhotoCategorySelect');
@@ -4095,7 +4095,7 @@ window.setGalleryPreset = function(url, title, category, caption) {
   handleGalleryUrlInput(url);
 };
 
-window.clearGalleryPhotoPreview = function() {
+window.clearGalleryPhotoPreview = function () {
   window._pendingGalleryFile = null;
   const fileInput = document.getElementById('galleryPhotoFileInput');
   const urlInput = document.getElementById('galleryPhotoUrlInput');
@@ -4110,7 +4110,7 @@ window.clearGalleryPhotoPreview = function() {
   if (previewBox) previewBox.style.display = 'none';
 };
 
-window.toggleAdminGalleryForm = function(forceOpen) {
+window.toggleAdminGalleryForm = function (forceOpen) {
   if (typeof switchNewsGallerySubtab === 'function') {
     switchNewsGallerySubtab('gallery');
   }
@@ -4131,7 +4131,7 @@ window.toggleAdminGalleryForm = function(forceOpen) {
   }
 };
 
-window.cancelGalleryEdit = function() {
+window.cancelGalleryEdit = function () {
   const card = document.getElementById('adminGalleryFormCard');
   const form = document.getElementById('adminGalleryForm');
   const editId = document.getElementById('galleryPhotoEditId');
@@ -4160,7 +4160,7 @@ window.cancelGalleryEdit = function() {
   if (card) card.style.display = 'block';
 };
 
-window.saveAdminGalleryPhoto = async function(event) {
+window.saveAdminGalleryPhoto = async function (event) {
   if (event && event.preventDefault) event.preventDefault();
 
   const btnSave = document.getElementById('btnSaveGalleryPhoto');
@@ -4272,19 +4272,19 @@ window.saveAdminGalleryPhoto = async function(event) {
             const imageToStore = storagePath || publicImageUrl;
             const syncAction = editId
               ? sb.from('gallery').update({
-                  title,
-                  category,
-                  image: imageToStore,
-                  caption,
-                  updated_at: new Date().toISOString()
-                }).eq('id', editId)
+                title,
+                category,
+                image: imageToStore,
+                caption,
+                updated_at: new Date().toISOString()
+              }).eq('id', editId)
               : sb.from('gallery').insert([{
-                  id: photoId,
-                  title,
-                  category,
-                  image: imageToStore,
-                  caption
-                }]);
+                id: photoId,
+                title,
+                category,
+                image: imageToStore,
+                caption
+              }]);
 
             const { error: dbErr } = await syncAction;
             if (!dbErr) {
@@ -4310,7 +4310,7 @@ window.saveAdminGalleryPhoto = async function(event) {
   }
 };
 
-window.editGalleryPhotoInAdmin = function(photoId) {
+window.editGalleryPhotoInAdmin = function (photoId) {
   const item = DataStore.findGalleryItemById(photoId);
   if (!item) {
     alert('Gallery photo not found.');
@@ -4377,7 +4377,7 @@ window.editGalleryPhotoInAdmin = function(photoId) {
   if (titleInput) titleInput.focus();
 };
 
-window.deleteGalleryPhotoInAdmin = function(photoId) {
+window.deleteGalleryPhotoInAdmin = function (photoId) {
   const item = DataStore.findGalleryItemById(photoId);
   if (!item) return;
 
@@ -4400,7 +4400,7 @@ window.deleteGalleryPhotoInAdmin = function(photoId) {
   }
 };
 
-window.previewGalleryPhotoInAdmin = function(photoId) {
+window.previewGalleryPhotoInAdmin = function (photoId) {
   const item = DataStore.findGalleryItemById(photoId);
   if (!item) return;
 
@@ -4510,7 +4510,7 @@ window.initAdminGalleryStudio = initAdminGalleryStudio;
 /**
  * Switcher Helpers
  */
-window.switchToIssueReceiptTab = function() {
+window.switchToIssueReceiptTab = function () {
   document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.admin-pane').forEach(p => p.classList.remove('active'));
 
@@ -4524,7 +4524,7 @@ window.switchToIssueReceiptTab = function() {
   if (nameInput) nameInput.focus();
 };
 
-window.switchToPaymentsTab = function() {
+window.switchToPaymentsTab = function () {
   document.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.remove('active'));
   document.querySelectorAll('.admin-pane').forEach(p => p.classList.remove('active'));
 
@@ -4602,14 +4602,14 @@ function initIssueReceiptStudio() {
   recalculateIssueDuesTotal();
 }
 
-window.selectAllIssueMonths = function(select) {
+window.selectAllIssueMonths = function (select) {
   document.querySelectorAll('.issue-month-checkbox').forEach(cb => {
     cb.checked = !!select;
   });
   recalculateIssueDuesTotal();
 };
 
-window.recalculateIssueDuesTotal = function() {
+window.recalculateIssueDuesTotal = function () {
   const categorySelect = document.getElementById('issueCategorySelect');
   const catVal = categorySelect ? categorySelect.value : '';
   const categories = DataStore.getCategories();
@@ -4663,7 +4663,7 @@ function initAdminLeadershipMembers() {
 /**
  * President Portrait Studio - Live Management Suite
  */
-window.initAdminPresidentStudio = function() {
+window.initAdminPresidentStudio = function () {
   const currentImg = (typeof DataStore !== 'undefined' && DataStore.getPresidentImage)
     ? DataStore.getPresidentImage()
     : (localStorage.getItem('cic_president_image') || 'images/president.jpg');
@@ -4674,7 +4674,7 @@ window.initAdminPresidentStudio = function() {
   if (urlInput && currentImg.startsWith('http')) urlInput.value = currentImg;
 };
 
-window.handleAdminPresidentPhotoUpload = function(event) {
+window.handleAdminPresidentPhotoUpload = function (event) {
   const file = event.target.files && event.target.files[0];
   if (!file) return;
   if (!file.type.startsWith('image/')) {
@@ -4683,9 +4683,9 @@ window.handleAdminPresidentPhotoUpload = function(event) {
   }
 
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = function (e) {
     const tempImg = new Image();
-    tempImg.onload = function() {
+    tempImg.onload = function () {
       // Resize & compress onto canvas: max width 650, max height 850
       const canvas = document.createElement('canvas');
       let w = tempImg.width;
@@ -4732,14 +4732,14 @@ window.handleAdminPresidentPhotoUpload = function(event) {
   reader.readAsDataURL(file);
 };
 
-window.handleAdminPresidentUrlInput = function(url) {
+window.handleAdminPresidentUrlInput = function (url) {
   if (url && url.trim().startsWith('http')) {
     const preview = document.getElementById('adminPresidentLivePreview');
     if (preview) preview.src = url.trim();
   }
 };
 
-window.saveAdminPresidentPhotoFromUrl = function() {
+window.saveAdminPresidentPhotoFromUrl = function () {
   const input = document.getElementById('adminPresidentUrlInput');
   const url = input ? input.value.trim() : '';
   if (!url || !url.startsWith('http')) {
@@ -4767,7 +4767,7 @@ window.saveAdminPresidentPhotoFromUrl = function() {
   }
 };
 
-window.resetPresidentImageToDefault = function() {
+window.resetPresidentImageToDefault = function () {
   if (!confirm('Reset President portrait back to the default image?')) return;
   const defaultImg = 'images/president.jpg';
   if (typeof DataStore !== 'undefined' && DataStore.savePresidentImage) {
@@ -4791,7 +4791,7 @@ window.resetPresidentImageToDefault = function() {
   }
 };
 
-window.switchLeadershipMembersSubtab = function(tab) {
+window.switchLeadershipMembersSubtab = function (tab) {
   activeLeadershipMembersSubtab = tab;
   const leadersSec = document.getElementById('adminLeadersSection');
   const membersSec = document.getElementById('adminMembersSection');
@@ -4817,7 +4817,7 @@ window.switchLeadershipMembersSubtab = function(tab) {
   }
 };
 
-window.toggleAdminLeaderForm = function(forceClose) {
+window.toggleAdminLeaderForm = function (forceClose) {
   const card = document.getElementById('adminLeaderFormCard');
   if (!card) return;
   if (forceClose || card.style.display === 'block') {
@@ -4848,7 +4848,7 @@ function resetAdminLeaderForm() {
   if (customPos) customPos.style.display = 'none';
 }
 
-window.handleLeaderPositionChange = function() {
+window.handleLeaderPositionChange = function () {
   const sel = document.getElementById('leaderPositionSelect');
   const customPos = document.getElementById('leaderCustomPositionInput');
   if (sel && customPos) {
@@ -4861,7 +4861,7 @@ window.handleLeaderPositionChange = function() {
   }
 };
 
-window.handleAdminLeaderPhotoUpload = function(event) {
+window.handleAdminLeaderPhotoUpload = function (event) {
   const file = event.target.files[0];
   if (!file) return;
   if (!file.type.startsWith('image/')) {
@@ -4869,7 +4869,7 @@ window.handleAdminLeaderPhotoUpload = function(event) {
     return;
   }
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = function (e) {
     const dataUrl = e.target.result;
     const previewImg = document.getElementById('leaderPhotoPreviewImg');
     const urlInput = document.getElementById('leaderPhotoUrlInput');
@@ -4879,14 +4879,14 @@ window.handleAdminLeaderPhotoUpload = function(event) {
   reader.readAsDataURL(file);
 };
 
-window.updateLeaderPhotoFromUrl = function(url) {
+window.updateLeaderPhotoFromUrl = function (url) {
   if (url && url.trim()) {
     const previewImg = document.getElementById('leaderPhotoPreviewImg');
     if (previewImg) previewImg.src = url.trim();
   }
 };
 
-window.handleQuickLeaderUpload = function(event) {
+window.handleQuickLeaderUpload = function (event) {
   event.preventDefault();
   const positionInput = document.getElementById('quickLeaderPosition');
   const nameInput = document.getElementById('quickLeaderName');
@@ -4927,7 +4927,7 @@ window.handleQuickLeaderUpload = function(event) {
   if (typeof renderLeadership === 'function') renderLeadership();
 };
 
-window.saveAdminLeader = function(event) {
+window.saveAdminLeader = function (event) {
   event.preventDefault();
   const name = document.getElementById('leaderNameInput').value.trim();
   let position = document.getElementById('leaderPositionSelect').value;
@@ -4976,7 +4976,7 @@ window.saveAdminLeader = function(event) {
   }
 };
 
-window.editAdminLeader = function(id) {
+window.editAdminLeader = function (id) {
   const leaders = DataStore.getLeadership();
   const leader = leaders.find(l => (l.id === id || String(leaders.indexOf(l)) === String(id)));
   if (!leader) return;
@@ -4986,7 +4986,7 @@ window.editAdminLeader = function(id) {
 
   document.getElementById('leaderEditId').value = leader.id || id;
   document.getElementById('leaderNameInput').value = leader.name;
-  
+
   const posSelect = document.getElementById('leaderPositionSelect');
   const customPos = document.getElementById('leaderCustomPositionInput');
   let matched = false;
@@ -5025,7 +5025,7 @@ window.editAdminLeader = function(id) {
   card.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
-window.deleteAdminLeader = function(id) {
+window.deleteAdminLeader = function (id) {
   const leaders = DataStore.getLeadership();
   const leader = leaders.find(l => (l.id === id || String(leaders.indexOf(l)) === String(id)));
   const name = leader ? leader.name : 'this executive';
@@ -5049,8 +5049,8 @@ function renderAdminLeadership() {
   const filtered = leaders.filter(l => {
     if (!query) return true;
     return (l.name || '').toLowerCase().includes(query) ||
-           (l.position || '').toLowerCase().includes(query) ||
-           (l.bio || '').toLowerCase().includes(query);
+      (l.position || '').toLowerCase().includes(query) ||
+      (l.bio || '').toLowerCase().includes(query);
   });
 
   if (filtered.length === 0) {
@@ -5103,7 +5103,7 @@ function renderAdminLeadership() {
 // ALUMNI MEMBERS DIRECTORY LOGIC
 // ----------------------------------------------------
 
-window.toggleAdminMemberForm = function(forceClose) {
+window.toggleAdminMemberForm = function (forceClose) {
   const card = document.getElementById('adminMemberFormCard');
   if (!card) return;
   if (forceClose || card.style.display === 'block') {
@@ -5130,7 +5130,7 @@ function resetAdminMemberForm() {
   }
 }
 
-window.handleQuickMemberUpload = function(event) {
+window.handleQuickMemberUpload = function (event) {
   event.preventDefault();
   const nameInput = document.getElementById('quickMemberName');
   const emailInput = document.getElementById('quickMemberEmail');
@@ -5170,7 +5170,7 @@ window.handleQuickMemberUpload = function(event) {
   renderAdminMembers();
 };
 
-window.saveAdminMember = function(event) {
+window.saveAdminMember = function (event) {
   event.preventDefault();
   const name = document.getElementById('memberNameInput').value.trim();
   const email = (document.getElementById('memberEmailInput').value || '').trim();
@@ -5211,7 +5211,7 @@ window.saveAdminMember = function(event) {
   renderAdminMembers();
 };
 
-window.editAdminMember = function(id) {
+window.editAdminMember = function (id) {
   const members = DataStore.getMembers();
   const m = members.find(item => item.id === id);
   if (!m) return;
@@ -5239,7 +5239,7 @@ window.editAdminMember = function(id) {
   card.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
-window.deleteAdminMember = function(id) {
+window.deleteAdminMember = function (id) {
   const members = DataStore.getMembers();
   const m = members.find(item => item.id === id);
   const name = m ? m.name : 'this member';
@@ -5250,7 +5250,7 @@ window.deleteAdminMember = function(id) {
   }
 };
 
-window.prefillIssueReceiptForMember = function(id) {
+window.prefillIssueReceiptForMember = function (id) {
   const members = DataStore.getMembers();
   const m = members.find(item => item.id === id);
   if (!m) return;
@@ -5286,10 +5286,10 @@ function renderAdminMembers() {
     if (statusFilter !== 'ALL' && m.duesStatus !== statusFilter) return false;
     if (!query) return true;
     return (m.name || '').toLowerCase().includes(query) ||
-           (m.phone || '').toLowerCase().includes(query) ||
-           (m.email || '').toLowerCase().includes(query) ||
-           (m.profession || '').toLowerCase().includes(query) ||
-           (m.chapter || '').toLowerCase().includes(query);
+      (m.phone || '').toLowerCase().includes(query) ||
+      (m.email || '').toLowerCase().includes(query) ||
+      (m.profession || '').toLowerCase().includes(query) ||
+      (m.chapter || '').toLowerCase().includes(query);
   });
 
   if (filtered.length === 0) {
@@ -5361,13 +5361,13 @@ function renderAdminMembers() {
 // BULK UPLOAD & CSV PROCESSING LOGIC
 // ----------------------------------------------------
 
-window.toggleAdminBulkUploadBar = function() {
+window.toggleAdminBulkUploadBar = function () {
   switchLeadershipMembersSubtab('bulk');
   const dropzone = document.getElementById('bulkUploadDropzone');
   if (dropzone) dropzone.scrollIntoView({ behavior: 'smooth' });
 };
 
-window.handleAdminBulkCsvFile = function(event) {
+window.handleAdminBulkCsvFile = function (event) {
   const file = event.target.files[0];
   if (!file) return;
 
@@ -5377,7 +5377,7 @@ window.handleAdminBulkCsvFile = function(event) {
   }
 
   const reader = new FileReader();
-  reader.onload = function(e) {
+  reader.onload = function (e) {
     const text = e.target.result;
     const textArea = document.getElementById('bulkCsvTextInput');
     if (textArea) {
@@ -5387,7 +5387,7 @@ window.handleAdminBulkCsvFile = function(event) {
   reader.readAsText(file);
 };
 
-window.handleBulkTargetChange = function() {
+window.handleBulkTargetChange = function () {
   const targetSel = document.getElementById('bulkTargetSelect');
   if (!targetSel) return;
   const target = targetSel.value;
@@ -5416,7 +5416,7 @@ window.handleBulkTargetChange = function() {
   }
 };
 
-window.processAdminBulkRosterUpload = function() {
+window.processAdminBulkRosterUpload = function () {
   const textInput = document.getElementById('bulkCsvTextInput');
   const targetSel = document.getElementById('bulkTargetSelect');
   const target = targetSel ? targetSel.value : 'members';
@@ -5441,7 +5441,7 @@ window.processAdminBulkRosterUpload = function() {
   }
 
   const knownPositions = [
-    'president', 'vice', 'secretary', 'treasurer', 'financial', 'pro', 'relations', 
+    'president', 'vice', 'secretary', 'treasurer', 'financial', 'pro', 'relations',
     'welfare', 'officer', 'legal', 'adviser', 'ex-officio', 'chairman', 'director', 'provost'
   ];
 
@@ -5559,7 +5559,7 @@ window.processAdminBulkRosterUpload = function() {
   if (textInput) textInput.value = '';
 };
 
-window.downloadLeadershipCsvTemplate = function() {
+window.downloadLeadershipCsvTemplate = function () {
   const csvContent = 'data:text/csv;charset=utf-8,' + encodeURIComponent(
     'Position,Name\n' +
     'National President,Dr. Jude O. Okafor\n' +
@@ -5579,7 +5579,7 @@ window.downloadLeadershipCsvTemplate = function() {
   document.body.removeChild(link);
 };
 
-window.downloadMembersCsvTemplate = function() {
+window.downloadMembersCsvTemplate = function () {
   const csvContent = 'data:text/csv;charset=utf-8,' + encodeURIComponent(
     'Name,Email\n' +
     'Chukwuebuka O. Eze,ebuka.eze@example.com\n' +
@@ -5597,7 +5597,7 @@ window.downloadMembersCsvTemplate = function() {
   document.body.removeChild(link);
 };
 
-window.exportMembersToCSV = function() {
+window.exportMembersToCSV = function () {
   const members = DataStore.getMembers();
   if (!members || members.length === 0) {
     alert('No members available to export.');
@@ -5631,7 +5631,7 @@ window.exportMembersToCSV = function() {
   URL.revokeObjectURL(url);
 };
 
-window.clearAllAdminMembers = function() {
+window.clearAllAdminMembers = function () {
   const list = (typeof DataStore !== 'undefined') ? DataStore.getMembers() : [];
   if (!list || list.length === 0) {
     alert('Alumni Member Directory is already empty.');
@@ -5653,7 +5653,7 @@ window.clearAllAdminMembers = function() {
 
 // resetSystemFinancialData is defined and handled above
 
-window.resetEntireSystem = function() {
+window.resetEntireSystem = function () {
   if (confirm('⚠️ WARNING: Full System Reset will:\n- Reset Overview and Collections to ₦0\n- Remove all Alumni Member Directory records\n- Remove all Executive Leadership profiles\n- Remove all Projects, News, and Gallery items\n- Restore default Dues & Payment Categories\n\nYour Admin credentials will remain intact.\n\nAre you sure you want to execute a Full System Reset?')) {
     if (typeof DataStore !== 'undefined' && typeof DataStore.resetSystem === 'function') {
       DataStore.resetSystem();
@@ -5725,7 +5725,7 @@ window.resetEntireSystem = function() {
         updateBackendBadge(true, 'Supabase');
         return;
       }
-    } catch (_) {}
+    } catch (_) { }
 
     // 2. Check ApiClient (Render / Express) if connected
     if (window.ApiClient && typeof window.ApiClient.ping === 'function') {
@@ -5735,7 +5735,7 @@ window.resetEntireSystem = function() {
           updateBackendBadge(true, 'Render');
           return;
         }
-      } catch (_) {}
+      } catch (_) { }
     }
 
     updateBackendBadge(false);

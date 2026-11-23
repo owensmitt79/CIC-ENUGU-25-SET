@@ -3369,21 +3369,138 @@ button, input, select, textarea {
   }
 }
 
-@media (max-width: 680px) {
-  .leadership-welcome-card {
-    grid-template-columns: 1fr;
-    gap: 1.5rem;
-    padding: 1.5rem 1.25rem;
+/* Responsive Welcome Popup & Leadership Section Styles */
+@media (max-width: 768px) {
+  #leadership-welcome {
+    padding: 2.75rem 0 !important;
   }
+  .welcome-modal-card.leadership-style {
+    max-width: 95%;
+    width: 95%;
+    border-radius: 20px;
+  }
+  .leadership-welcome-card,
   .welcome-modal-card.leadership-style .leadership-welcome-card {
-    padding: 1.5rem 1.25rem;
+    grid-template-columns: 1.25fr 0.95fr;
+    gap: 1.25rem;
+    padding: 1.75rem 1.5rem;
+    align-items: center;
+  }
+  .leadership-welcome-title {
+    font-size: 1.35rem;
+    margin-bottom: 0.75rem;
+  }
+  .leadership-quote-block {
+    font-size: 0.88rem;
+    line-height: 1.55;
+    padding-left: 0.95rem;
+    margin-bottom: 0.85rem;
   }
   .leadership-photo-container {
-    max-width: 320px;
-    margin: 0 auto;
+    max-width: 100%;
+    max-height: 330px;
   }
   .welcome-actions-bar .btn {
     width: 100%;
+  }
+}
+
+@media (max-width: 540px) {
+  #leadership-welcome {
+    padding: 2rem 0 !important;
+  }
+  .welcome-modal-card.leadership-style {
+    max-width: 96%;
+    width: 96%;
+    border-radius: 18px;
+    margin: auto;
+  }
+  .leadership-welcome-card,
+  .welcome-modal-card.leadership-style .leadership-welcome-card {
+    grid-template-columns: 1.32fr 1fr;
+    gap: 0.75rem;
+    padding: 1.2rem 0.95rem 1rem;
+    border-radius: 18px;
+    align-items: center;
+  }
+  .leadership-badge-pill {
+    font-size: 0.65rem;
+    padding: 0.25rem 0.65rem;
+    margin-bottom: 0.4rem;
+  }
+  .leadership-welcome-title {
+    font-size: 1.05rem;
+    line-height: 1.25;
+    margin: 0 0 0.4rem;
+  }
+  .leadership-quote-block {
+    font-size: 0.74rem;
+    line-height: 1.45;
+    padding-left: 0.55rem;
+    border-left-width: 2.5px;
+    margin: 0 0 0.45rem;
+  }
+  .leadership-signatory-title {
+    font-size: 0.64rem;
+    margin-top: 0.35rem;
+    margin-bottom: 0.45rem;
+    letter-spacing: 0.04em;
+  }
+  .welcome-dismiss-toggle {
+    font-size: 0.68rem;
+    padding-top: 0.4rem;
+    gap: 0.4rem;
+    line-height: 1.3;
+  }
+  .welcome-dismiss-toggle input[type="checkbox"] {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+  }
+  .leadership-photo-container {
+    width: 100%;
+    max-width: 100%;
+    max-height: 220px;
+    border-radius: 14px;
+    aspect-ratio: 3.4 / 4.4;
+  }
+  .leadership-office-pill {
+    font-size: 0.48rem;
+    padding: 0.2rem 0.48rem;
+    bottom: 6px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+  .welcome-close-btn {
+    width: 28px;
+    height: 28px;
+    font-size: 1.15rem;
+    top: 8px;
+    right: 8px;
+  }
+}
+
+@media (max-width: 370px) {
+  .leadership-welcome-card,
+  .welcome-modal-card.leadership-style .leadership-welcome-card {
+    grid-template-columns: 1.2fr 1fr;
+    gap: 0.6rem;
+    padding: 1rem 0.75rem 0.85rem;
+  }
+  .leadership-welcome-title {
+    font-size: 0.95rem;
+  }
+  .leadership-quote-block {
+    font-size: 0.69rem;
+    line-height: 1.38;
+  }
+  .leadership-photo-container {
+    max-height: 180px;
+  }
+  .leadership-office-pill {
+    font-size: 0.42rem;
+    padding: 0.18rem 0.4rem;
+    bottom: 4px;
   }
 }
 
