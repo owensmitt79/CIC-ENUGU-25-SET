@@ -108,6 +108,7 @@ document.addEventListener('DOMContentLoaded', () => {
   renderProjects();
   renderNews();
   renderGallery();
+  syncPresidentImages();
 
   // Initialize One-Time Welcome Popup
   initWelcomePopup();
@@ -2022,8 +2023,9 @@ function syncFrontendData(key) {
   if (!key || key.includes('gallery') || key.includes('sync')) {
     if (typeof renderGallery === 'function') renderGallery();
   }
-  if (!key || key.includes('leadership') || key.includes('sync')) {
+  if (!key || key.includes('leadership') || key.includes('president') || key.includes('sync')) {
     if (typeof renderLeadership === 'function') renderLeadership();
+    syncPresidentImages();
   }
   if (!key || key.includes('event') || key.includes('sync')) {
     if (typeof renderEvents === 'function') renderEvents();
@@ -2031,17 +2033,40 @@ function syncFrontendData(key) {
   if (!key || key.includes('config') || key.includes('sync')) {
     if (typeof recalculateTotal === 'function') recalculateTotal();
     if (typeof renderCategoryCards === 'function') renderCategoryCards();
+    syncPresidentImages();
   }
+}
+
+function syncPresidentImages() {
+  const imgSrc = (typeof DataStore !== 'undefined' && DataStore.getPresidentImage)
+    ? DataStore.getPresidentImage()
+    : (localStorage.getItem('cic_president_image') || 'images/president.jpg');
+
+  document.querySelectorAll('.president-portrait-img').forEach(img => {
+    if (img && img.src !== imgSrc) {
+      img.src = imgSrc;
+    }
+  });
 }
 
 // Listen for cross-tab storage changes (Admin updating in another tab)
 window.addEventListener('storage', function(e) {
   syncFrontendData(e.key);
+  if (e.key === 'cic_president_image' || e.key === 'haa_config_v1') {
+    syncPresidentImages();
+  }
 });
 
 // Listen for same-window / in-app DataStore updates
 window.addEventListener('datastore:updated', function(e) {
   syncFrontendData(e.detail ? e.detail.key : null);
+});
+
+window.addEventListener('datastore:president_image_updated', function(e) {
+  const newImg = e.detail;
+  document.querySelectorAll('.president-portrait-img').forEach(img => {
+    if (img && newImg) img.src = newImg;
+  });
 });
 
 // ============================================================================
@@ -2150,7 +2175,7 @@ function createWelcomeModalElement() {
 
         <div class="leadership-welcome-photo-col">
           <div class="leadership-photo-container">
-            <img src="images/president.jpg" alt="President, CIC Alumni 1995 Set" width="380" height="460" loading="eager">
+            <img src="${(typeof DataStore !== 'undefined' && DataStore.getPresidentImage) ? DataStore.getPresidentImage() : 'images/president.jpg'}" alt="President, CIC Alumni 1995 Set" class="president-portrait-img" width="380" height="460" loading="eager">
             <div class="leadership-office-pill">OFFICE OF THE PRESIDENT</div>
           </div>
         </div>

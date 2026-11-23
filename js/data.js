@@ -142,7 +142,8 @@ const DEFAULT_CONFIG = {
   monthlyDuesRate: 5000,
   activeGateway: 'Paystack', // 'Paystack' | 'Flutterwave' | 'Monnify' | 'Remita'
   gatewayMode: 'Live Mode',
-  paystackPublicKey: 'pk_live_c45ff9a3fe47e5e647763287bc4b83e6de244212'
+  paystackPublicKey: 'pk_live_c45ff9a3fe47e5e647763287bc4b83e6de244212',
+  presidentImage: 'images/president.jpg'
 };
 
 const DEFAULT_CATEGORIES = [
@@ -373,6 +374,29 @@ const DataStore = {
     if (typeof window !== 'undefined' && window.ApiClient && cfg && cfg.backendUrl) {
       window.ApiClient.setBaseUrl(cfg.backendUrl);
     }
+  },
+
+  getPresidentImage() {
+    const config = this.getConfig();
+    return (config && config.presidentImage)
+      || (typeof localStorage !== 'undefined' ? localStorage.getItem('cic_president_image') : null)
+      || 'images/president.jpg';
+  },
+
+  savePresidentImage(imageUrl) {
+    const config = this.getConfig();
+    config.presidentImage = imageUrl;
+    this.saveConfig(config);
+    try {
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('cic_president_image', imageUrl);
+        localStorage.setItem('haa_payment_pulse', Date.now().toString());
+      }
+    } catch (_) {}
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('datastore:president_image_updated', { detail: imageUrl }));
+    }
+    return imageUrl;
   },
 
   getCategories() {

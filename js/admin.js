@@ -174,6 +174,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       loadAdminDashboardData();
       syncAdminPaymentsFromCloud();
+      if (typeof initAdminPresidentStudio === 'function') initAdminPresidentStudio();
     } catch (err) {
       console.warn('Initial dashboard load warning:', err);
     }
@@ -4654,7 +4655,141 @@ function updateLeadershipMembersCounts() {
 function initAdminLeadershipMembers() {
   updateLeadershipMembersCounts();
   switchLeadershipMembersSubtab(activeLeadershipMembersSubtab);
+  if (typeof initAdminPresidentStudio === 'function') {
+    initAdminPresidentStudio();
+  }
 }
+
+/**
+ * President Portrait Studio - Live Management Suite
+ */
+window.initAdminPresidentStudio = function() {
+  const currentImg = (typeof DataStore !== 'undefined' && DataStore.getPresidentImage)
+    ? DataStore.getPresidentImage()
+    : (localStorage.getItem('cic_president_image') || 'images/president.jpg');
+
+  const preview = document.getElementById('adminPresidentLivePreview');
+  const urlInput = document.getElementById('adminPresidentUrlInput');
+  if (preview) preview.src = currentImg;
+  if (urlInput && currentImg.startsWith('http')) urlInput.value = currentImg;
+};
+
+window.handleAdminPresidentPhotoUpload = function(event) {
+  const file = event.target.files && event.target.files[0];
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    alert('Please select a valid image file (JPG, PNG, WebP).');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function(e) {
+    const tempImg = new Image();
+    tempImg.onload = function() {
+      // Resize & compress onto canvas: max width 650, max height 850
+      const canvas = document.createElement('canvas');
+      let w = tempImg.width;
+      let h = tempImg.height;
+      const maxW = 650;
+      const maxH = 850;
+
+      if (w > maxW || h > maxH) {
+        const ratio = Math.min(maxW / w, maxH / h);
+        w = Math.round(w * ratio);
+        h = Math.round(h * ratio);
+      }
+
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(tempImg, 0, 0, w, h);
+
+      const optimizedDataUrl = canvas.toDataURL('image/jpeg', 0.86);
+
+      // Save to DataStore
+      if (typeof DataStore !== 'undefined' && DataStore.savePresidentImage) {
+        DataStore.savePresidentImage(optimizedDataUrl);
+      } else {
+        localStorage.setItem('cic_president_image', optimizedDataUrl);
+      }
+
+      // Update preview
+      const preview = document.getElementById('adminPresidentLivePreview');
+      if (preview) preview.src = optimizedDataUrl;
+
+      const successMsg = document.getElementById('adminPresidentSuccessMsg');
+      if (successMsg) {
+        successMsg.style.display = 'block';
+        setTimeout(() => { successMsg.style.display = 'none'; }, 4000);
+      }
+
+      if (typeof showReceiptToast === 'function') {
+        showReceiptToast('✓ President official portrait updated successfully!', 'success');
+      }
+    };
+    tempImg.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+};
+
+window.handleAdminPresidentUrlInput = function(url) {
+  if (url && url.trim().startsWith('http')) {
+    const preview = document.getElementById('adminPresidentLivePreview');
+    if (preview) preview.src = url.trim();
+  }
+};
+
+window.saveAdminPresidentPhotoFromUrl = function() {
+  const input = document.getElementById('adminPresidentUrlInput');
+  const url = input ? input.value.trim() : '';
+  if (!url || !url.startsWith('http')) {
+    alert('Please enter a valid web image URL (starting with http:// or https://).');
+    return;
+  }
+
+  if (typeof DataStore !== 'undefined' && DataStore.savePresidentImage) {
+    DataStore.savePresidentImage(url);
+  } else {
+    localStorage.setItem('cic_president_image', url);
+  }
+
+  const preview = document.getElementById('adminPresidentLivePreview');
+  if (preview) preview.src = url;
+
+  const successMsg = document.getElementById('adminPresidentSuccessMsg');
+  if (successMsg) {
+    successMsg.style.display = 'block';
+    setTimeout(() => { successMsg.style.display = 'none'; }, 4000);
+  }
+
+  if (typeof showReceiptToast === 'function') {
+    showReceiptToast('✓ President portrait URL applied successfully!', 'success');
+  }
+};
+
+window.resetPresidentImageToDefault = function() {
+  if (!confirm('Reset President portrait back to the default image?')) return;
+  const defaultImg = 'images/president.jpg';
+  if (typeof DataStore !== 'undefined' && DataStore.savePresidentImage) {
+    DataStore.savePresidentImage(defaultImg);
+  } else {
+    localStorage.setItem('cic_president_image', defaultImg);
+  }
+  const preview = document.getElementById('adminPresidentLivePreview');
+  const urlInput = document.getElementById('adminPresidentUrlInput');
+  if (preview) preview.src = defaultImg;
+  if (urlInput) urlInput.value = '';
+
+  const successMsg = document.getElementById('adminPresidentSuccessMsg');
+  if (successMsg) {
+    successMsg.style.display = 'block';
+    setTimeout(() => { successMsg.style.display = 'none'; }, 4000);
+  }
+
+  if (typeof showReceiptToast === 'function') {
+    showReceiptToast('✓ President portrait reset to default image.', 'info');
+  }
+};
 
 window.switchLeadershipMembersSubtab = function(tab) {
   activeLeadershipMembersSubtab = tab;
