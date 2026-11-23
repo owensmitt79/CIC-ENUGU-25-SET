@@ -4259,6 +4259,32 @@ button, input, select, textarea {
   color: #b45309;
 }
 
+.cat-btn-price:hover {
+  background: rgba(16, 185, 129, 0.08);
+  border-color: #10b981;
+  color: #047857;
+}
+
+.cat-title-text {
+  cursor: pointer;
+  transition: color 0.15s ease;
+}
+
+.cat-title-text:hover {
+  color: var(--cic-blue-600);
+}
+
+.cat-amount-display {
+  transition: all 0.15s ease;
+  border-radius: var(--radius-md);
+  padding: 0.25rem 0.6rem;
+}
+
+.cat-amount-display:hover {
+  background: rgba(16, 185, 129, 0.12);
+  cursor: pointer;
+}
+
 .cat-btn-edit:hover {
   background: rgba(43, 87, 151, 0.08);
   border-color: var(--cic-blue-400);

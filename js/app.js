@@ -938,7 +938,13 @@ function renderCategoryCards() {
         ${getCategoryIconSvg(cat.id)}
       </div>
       <div class="category-name">${cat.name}</div>
-      <div class="category-type-tag">${cat.type === 'monthly' ? 'Select Month(s)' : cat.type === 'fixed' ? 'Fixed: ₦' + cat.baseAmount.toLocaleString() : 'Open / Custom Amount'}</div>
+      <div class="category-type-tag">
+        ${cat.type === 'monthly'
+          ? `₦${Number(cat.baseAmount || 5000).toLocaleString()} / Month`
+          : (cat.type === 'fixed'
+            ? `Fixed: ₦${Number(cat.baseAmount || 0).toLocaleString()}`
+            : `Suggested: ₦${Number(cat.baseAmount || 5000).toLocaleString()}`)}
+      </div>
     </div>
   `).join('');
 
@@ -951,9 +957,9 @@ function renderCategoryCards() {
         paymentState.categoryName = cat.name;
         paymentState.categoryType = cat.type;
         if (cat.type === 'fixed') {
-          paymentState.totalAmount = cat.baseAmount;
+          paymentState.totalAmount = Number(cat.baseAmount || 0);
         } else if (cat.type === 'custom') {
-          paymentState.customAmount = cat.baseAmount || 5000;
+          paymentState.customAmount = Number(cat.baseAmount || 5000);
           const customInput = document.getElementById('customAmountInput');
           if (customInput) customInput.value = paymentState.customAmount;
         }
@@ -1073,11 +1079,15 @@ function updateAmountConfigView() {
   const customBox = document.getElementById('customAmountBox');
   const fixedBox = document.getElementById('fixedAmountBox');
   const config = DataStore.getConfig();
+  const cat = DataStore.getCategories().find(c => c.id === paymentState.categoryId);
+  const monthlyRate = (cat && cat.type === 'monthly' && typeof cat.baseAmount === 'number' && cat.baseAmount > 0)
+    ? cat.baseAmount
+    : (config.monthlyDuesRate || 5000);
 
   // Update monthly rate badge
   const rateBadge = document.getElementById('currentMonthlyRateBadge');
   if (rateBadge) {
-    rateBadge.textContent = `Current Rate: ₦${config.monthlyDuesRate.toLocaleString()} / Month`;
+    rateBadge.textContent = `Current Rate: ₦${monthlyRate.toLocaleString()} / Month`;
   }
 
   if (paymentState.categoryType === 'monthly') {
@@ -1092,7 +1102,9 @@ function updateAmountConfigView() {
       const fixedTitle = document.getElementById('fixedCategoryTitle');
       const fixedAmt = document.getElementById('fixedCategoryAmount');
       if (fixedTitle) fixedTitle.textContent = paymentState.categoryName;
-      if (fixedAmt) fixedAmt.textContent = `₦${paymentState.totalAmount.toLocaleString()}`;
+      const amt = (cat && typeof cat.baseAmount === 'number') ? cat.baseAmount : (paymentState.totalAmount || 0);
+      paymentState.totalAmount = amt;
+      if (fixedAmt) fixedAmt.textContent = `₦${amt.toLocaleString()}`;
     }
   } else {
     // custom
@@ -1100,7 +1112,10 @@ function updateAmountConfigView() {
     if (customBox) customBox.style.display = 'block';
     if (fixedBox) fixedBox.style.display = 'none';
     const customInput = document.getElementById('customAmountInput');
-    if (customInput) customInput.value = paymentState.customAmount;
+    if (customInput && (!customInput.value || Number(customInput.value) <= 0)) {
+      customInput.value = (cat && typeof cat.baseAmount === 'number') ? cat.baseAmount : (paymentState.customAmount || 5000);
+      paymentState.customAmount = Number(customInput.value);
+    }
   }
 
   recalculateTotal();
@@ -1114,12 +1129,15 @@ function recalculateTotal() {
   let total = 0;
 
   if (paymentState.categoryType === 'monthly') {
+    const cat = DataStore.getCategories().find(c => c.id === paymentState.categoryId);
+    const rate = (cat && typeof cat.baseAmount === 'number' && cat.baseAmount > 0)
+      ? cat.baseAmount
+      : (config.monthlyDuesRate || 5000);
     const monthCount = paymentState.selectedMonths.length;
-    const rate = config.monthlyDuesRate || 5000;
     total = monthCount * rate;
     paymentState.itemDescription = monthCount === 0 
       ? 'No months selected' 
-      : `Monthly Dues (${monthCount} Month${monthCount > 1 ? 's' : ''}: ${paymentState.selectedMonths.join(', ')})`;
+      : `${paymentState.categoryName} (${monthCount} Month${monthCount > 1 ? 's' : ''}: ${paymentState.selectedMonths.join(', ')})`;
     
     // Update live formula display in Step 3
     const formulaEl = document.getElementById('monthlyCalculationFormula');
@@ -1128,16 +1146,17 @@ function recalculateTotal() {
     }
   } else if (paymentState.categoryType === 'fixed') {
     const cat = DataStore.getCategories().find(c => c.id === paymentState.categoryId);
-    total = (paymentState.totalAmount && paymentState.totalAmount > 0) 
-      ? paymentState.totalAmount 
-      : (cat ? cat.baseAmount : 20000);
-    if (!paymentState.itemDescription || paymentState.itemDescription.startsWith('Monthly Dues')) {
+    total = (cat && typeof cat.baseAmount === 'number') 
+      ? cat.baseAmount 
+      : (paymentState.totalAmount || 0);
+    paymentState.totalAmount = total;
+    if (!paymentState.itemDescription || paymentState.itemDescription.startsWith('Monthly Dues') || paymentState.itemDescription.endsWith('(Fixed Amount)')) {
       paymentState.itemDescription = `${paymentState.categoryName} (Fixed Amount)`;
     }
   } else {
     // Custom / Donation / Project
     total = paymentState.customAmount || 0;
-    if (!paymentState.itemDescription || paymentState.itemDescription.startsWith('Monthly Dues')) {
+    if (!paymentState.itemDescription || paymentState.itemDescription.startsWith('Monthly Dues') || paymentState.itemDescription.endsWith('Contribution')) {
       paymentState.itemDescription = `${paymentState.categoryName} Contribution`;
     }
   }
@@ -1943,6 +1962,8 @@ function syncFrontendData(key) {
   }
   if (!key || key.includes('categories') || key.includes('sync')) {
     if (typeof renderCategoryCards === 'function') renderCategoryCards();
+    if (typeof updateAmountConfigView === 'function') updateAmountConfigView();
+    if (typeof recalculateTotal === 'function') recalculateTotal();
   }
   if (!key || key.includes('news') || key.includes('sync')) {
     if (typeof renderNews === 'function') renderNews();

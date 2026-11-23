@@ -409,6 +409,10 @@ const DataStore = {
 
   saveCategories(cats) {
     this.set(STORAGE_KEYS.CATEGORIES, cats);
+    try { localStorage.setItem('haa_categories_pulse', Date.now().toString()); } catch (_) {}
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('datastore:categories_updated', { detail: cats }));
+    }
   },
 
   getPayments() {

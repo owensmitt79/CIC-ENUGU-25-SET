@@ -1110,7 +1110,7 @@ function renderAdminCategories() {
           </div>
           <div class="cat-info-block">
             <div class="cat-title-row">
-              <h4 class="cat-title-text" id="catTitle_${cat.id}">${escapeHtml(cat.name)}</h4>
+              <h4 class="cat-title-text" id="catTitle_${cat.id}" title="Click to rename" onclick="renameCategoryQuick('${escapeHtml(cat.id)}')">${escapeHtml(cat.name)} <span style="font-size: 0.72rem; color: var(--cic-blue-600); font-weight: normal; vertical-align: middle;">✏️</span></h4>
               <span class="cat-code-tag">#${escapeHtml(cat.id)}</span>
               <span class="cat-type-pill ${typeClass}">
                 ${typeLabel}
@@ -1131,8 +1131,8 @@ function renderAdminCategories() {
 
         <!-- Right: Amount, Toggle & Actions -->
         <div class="cat-card-right">
-          <div class="cat-amount-display">
-            <div class="cat-amount-label">${isMonthly ? 'Monthly Unit Rate' : (isFixed ? 'Statutory Fee' : 'Default / Base')}</div>
+          <div class="cat-amount-display" style="cursor: pointer;" title="Click to quickly change rate" onclick="changeCategoryPriceQuick('${escapeHtml(cat.id)}')">
+            <div class="cat-amount-label">${isMonthly ? 'Monthly Unit Rate' : (isFixed ? 'Statutory Fee' : 'Default / Base')} <span style="font-size: 0.72rem; color: var(--cic-blue-600); font-weight: 600;">(Edit Rate ✏️)</span></div>
             <div class="cat-amount-val">${rateText}</div>
           </div>
 
@@ -1145,11 +1145,15 @@ function renderAdminCategories() {
             <span class="cat-toggle-label ${cat.active ? 'active' : 'inactive'}">${cat.active ? 'Active' : 'Disabled'}</span>
           </div>
 
-          <!-- Actions Group (Rename, Settings/Edit, Payers, Delete) -->
+          <!-- Actions Group (Rename, Set Price, Edit, Payers, Delete) -->
           <div class="cat-actions-group">
-            <button type="button" class="cat-btn-action cat-btn-rename" title="Rename this dues stream" onclick="renameCategoryQuick('${escapeHtml(cat.id)}')">
+            <button type="button" class="cat-btn-action cat-btn-rename" title="Rename this dues category" onclick="renameCategoryQuick('${escapeHtml(cat.id)}')">
               <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z"/></svg>
               <span>Rename</span>
+            </button>
+            <button type="button" class="cat-btn-action cat-btn-price" title="Change the price/rate for this category" onclick="changeCategoryPriceQuick('${escapeHtml(cat.id)}')">
+              <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+              <span>Set Price</span>
             </button>
             <button type="button" class="cat-btn-action cat-btn-edit" title="Edit full details & rates" onclick="openCategoryModal('${escapeHtml(cat.id)}')">
               <svg width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
@@ -1433,6 +1437,52 @@ window.renameCategoryQuick = function(catId) {
 
   if (typeof showReceiptToast === 'function') {
     showReceiptToast(`✓ Successfully renamed "${oldName}" to "${cleanName}"!`, 'success');
+  }
+};
+
+/**
+ * 1-Click Fast Price / Rate Adjustment for any Dues Stream
+ */
+window.changeCategoryPriceQuick = function(catId) {
+  const cats = DataStore.getCategories();
+  const cat = cats.find(c => c.id === catId);
+  if (!cat) return;
+
+  const currentPrice = Number(cat.baseAmount || 0);
+  const promptLabel = cat.type === 'monthly'
+    ? `Set new Monthly Unit Rate in ₦ for "${cat.name}":\n(Currently ₦${currentPrice.toLocaleString()} / month)`
+    : cat.type === 'fixed'
+    ? `Set new Approved Statutory Fee in ₦ for "${cat.name}":\n(Currently ₦${currentPrice.toLocaleString()})`
+    : `Set new Default / Suggested Amount in ₦ for "${cat.name}":\n(Currently ₦${currentPrice.toLocaleString()})`;
+
+  const inputVal = prompt(promptLabel, currentPrice);
+  if (inputVal === null) return; // user cancelled
+
+  const cleanNum = Number(String(inputVal).replace(/[^0-9.]/g, ''));
+  if (isNaN(cleanNum) || cleanNum < 0) {
+    alert('Please enter a valid positive amount in Naira (e.g. 5000, 10000, 25000).');
+    return;
+  }
+
+  cat.baseAmount = cleanNum;
+
+  // If this category is the monthly assessment stream, also update the system monthly dues rate
+  if (cat.id === 'monthly_dues' || cat.type === 'monthly') {
+    const config = DataStore.getConfig();
+    config.monthlyDuesRate = cleanNum;
+    DataStore.saveConfig(config);
+  }
+
+  DataStore.saveCategories(cats);
+  localStorage.setItem('haa_payment_pulse', Date.now().toString());
+  localStorage.setItem('haa_categories_pulse', Date.now().toString());
+
+  renderAdminCategories();
+  renderDuesCategoryChips();
+  if (typeof filterAndRenderPaymentsTable === 'function') filterAndRenderPaymentsTable();
+
+  if (typeof showReceiptToast === 'function') {
+    showReceiptToast(`✓ Price for "${cat.name}" updated to ₦${cleanNum.toLocaleString()}${cat.type === 'monthly' ? ' / month' : ''}`, 'success');
   }
 };
 
@@ -4437,18 +4487,29 @@ function initIssueReceiptStudio() {
     `).join('');
   }
 
+  // Dynamically populate active categories in issue select
+  if (categorySelect) {
+    const cats = DataStore.getCategories().filter(c => c.active);
+    const curVal = categorySelect.value;
+    categorySelect.innerHTML = cats.map(c => `<option value="${escapeHtml(c.name)}">${escapeHtml(c.name)} (${c.type === 'monthly' ? '₦' + Number(c.baseAmount || 5000).toLocaleString() + '/mo' : '₦' + Number(c.baseAmount || 0).toLocaleString()})</option>`).join('');
+    if (curVal && cats.some(c => c.name === curVal)) {
+      categorySelect.value = curVal;
+    }
+  }
+
   // Bind category change
   if (categorySelect && !categorySelect.dataset.bound) {
     categorySelect.dataset.bound = 'true';
     categorySelect.addEventListener('change', () => {
-      const cat = categorySelect.value;
-      if (cat === 'Monthly Dues') {
+      const catVal = categorySelect.value;
+      const categories = DataStore.getCategories();
+      const foundCat = categories.find(c => c.name === catVal || catVal.startsWith(c.name));
+      if (foundCat && foundCat.type === 'monthly') {
         if (monthsBox) monthsBox.style.display = 'block';
+        if (rateDisplay) rateDisplay.textContent = Number(foundCat.baseAmount || 5000).toLocaleString();
         recalculateIssueDuesTotal();
       } else {
         if (monthsBox) monthsBox.style.display = 'none';
-        const categories = DataStore.getCategories();
-        const foundCat = categories.find(c => c.name.toLowerCase() === cat.toLowerCase());
         if (foundCat && amountInput) {
           amountInput.value = foundCat.baseAmount || 10000;
         }
@@ -4468,10 +4529,14 @@ window.selectAllIssueMonths = function(select) {
 
 window.recalculateIssueDuesTotal = function() {
   const categorySelect = document.getElementById('issueCategorySelect');
-  if (categorySelect && categorySelect.value !== 'Monthly Dues') return;
+  const catVal = categorySelect ? categorySelect.value : '';
+  const categories = DataStore.getCategories();
+  const currentCat = categories.find(c => c.name === catVal || catVal.startsWith(c.name));
+  if (currentCat && currentCat.type !== 'monthly') return;
 
-  const config = DataStore.getConfig();
-  const rate = config.monthlyDuesRate || 5000;
+  const rate = (currentCat && typeof currentCat.baseAmount === 'number' && currentCat.baseAmount > 0)
+    ? currentCat.baseAmount
+    : (DataStore.getConfig().monthlyDuesRate || 5000);
   let count = 0;
 
   document.querySelectorAll('.issue-month-checkbox').forEach((cb, idx) => {
