@@ -2094,9 +2094,8 @@ function createWelcomeModalElement() {
       
       <div class="leadership-welcome-card" style="box-shadow: none; border: none; margin: 0; grid-template-columns: 1fr;">
         <div class="leadership-welcome-text-col">
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.85rem; flex-wrap: wrap;">
-            <span class="leadership-badge-pill" style="margin-bottom: 0;">LEADERSHIP WELCOME</span>
-            <span style="font-size: 0.75rem; font-weight: 700; color: var(--slate-400); letter-spacing: 0.05em; text-transform: uppercase;">Class of 1995 &bull; C.I.C. Enugu</span>
+          <div style="margin-bottom: 0.65rem;">
+            <span style="font-size: 0.75rem; font-weight: 700; color: var(--slate-400); letter-spacing: 0.06em; text-transform: uppercase;">Class of 1995 &bull; C.I.C. Enugu</span>
           </div>
           <h2 id="welcomeModalTitle" class="leadership-welcome-title">Message from the President</h2>
           <div class="leadership-quote-block">
