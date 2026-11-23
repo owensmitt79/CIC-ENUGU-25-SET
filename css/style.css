@@ -3182,8 +3182,9 @@ button, input, select, textarea {
 
 .leadership-welcome-card {
   display: grid;
-  grid-template-columns: 1fr;
-  gap: 1.5rem;
+  grid-template-columns: 1.25fr 0.85fr;
+  gap: 2rem;
+  align-items: center;
   background: var(--white);
   border-radius: 24px;
   padding: 2.25rem 2.5rem;
@@ -3193,8 +3194,8 @@ button, input, select, textarea {
 }
 
 .welcome-modal-card.leadership-style {
-  max-width: 640px;
-  width: 92%;
+  max-width: 860px;
+  width: 94%;
   border-radius: 24px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.3);
@@ -3207,7 +3208,8 @@ button, input, select, textarea {
   box-shadow: none;
   border-radius: 24px;
   padding: 2.25rem 2.5rem 2rem;
-  grid-template-columns: 1fr;
+  grid-template-columns: 1.25fr 0.85fr;
+  align-items: center;
 }
 
 .leadership-badge-pill {
@@ -3266,7 +3268,9 @@ button, input, select, textarea {
   box-shadow: 0 12px 30px rgba(12, 24, 44, 0.18);
   border: 1px solid rgba(226, 232, 240, 0.9);
   background: #F1F5F9;
-  aspect-ratio: 4 / 3.8;
+  aspect-ratio: 3.4 / 4.4;
+  max-height: 390px;
+  width: 100%;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -3372,11 +3376,6 @@ button, input, select, textarea {
   .welcome-actions-bar .btn {
     width: 100%;
   }
-}
-  width: auto;
-  margin: 0 auto;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-xl);
 }
 
 .lightbox-caption {

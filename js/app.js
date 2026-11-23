@@ -2092,7 +2092,7 @@ function createWelcomeModalElement() {
     <div class="modal-card welcome-modal-card leadership-style" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
       <button type="button" class="modal-close-btn welcome-close-btn" onclick="closeWelcomeModal()" aria-label="Close Welcome Popup">&times;</button>
       
-      <div class="leadership-welcome-card" style="box-shadow: none; border: none; margin: 0; grid-template-columns: 1fr;">
+      <div class="leadership-welcome-card" style="box-shadow: none; border: none; margin: 0;">
         <div class="leadership-welcome-text-col">
           <div style="margin-bottom: 0.65rem;">
             <span style="font-size: 0.75rem; font-weight: 700; color: var(--slate-400); letter-spacing: 0.06em; text-transform: uppercase;">Class of 1995 &bull; C.I.C. Enugu</span>
@@ -2109,6 +2109,13 @@ function createWelcomeModalElement() {
             <input type="checkbox" id="welcomeDontShowAgain" checked>
             <span>Don't show this welcome message again on this device</span>
           </label>
+        </div>
+
+        <div class="leadership-welcome-photo-col">
+          <div class="leadership-photo-container">
+            <img src="images/president.jpg" alt="President, CIC Alumni 1995 Set" width="380" height="460" loading="eager">
+            <div class="leadership-office-pill">OFFICE OF THE PRESIDENT</div>
+          </div>
         </div>
       </div>
     </div>
