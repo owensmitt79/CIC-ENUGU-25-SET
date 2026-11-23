@@ -2054,67 +2054,40 @@ function createWelcomeModalElement() {
   };
 
   div.innerHTML = `
-    <div class="modal-card welcome-modal-card" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
+    <div class="modal-card welcome-modal-card leadership-style" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
       <button type="button" class="modal-close-btn welcome-close-btn" onclick="closeWelcomeModal()" aria-label="Close Welcome Popup">&times;</button>
       
-      <div class="welcome-modal-header">
-        <div class="welcome-crest-badge">
-          ${ALUMNI_CREST_SVG}
-        </div>
-        <div class="welcome-pill">COLLEGE OF THE IMMACULATE CONCEPTION &bull; CLASS OF 1995</div>
-        <h2 id="welcomeModalTitle" class="welcome-modal-title">Welcome, Gallant Alumnus &amp; Distinguished Visitor!</h2>
-        <p class="welcome-modal-motto">“Semper Fidelis &bull; Connecting the Past. Building the Future.”</p>
-      </div>
+      <div class="leadership-welcome-card" style="box-shadow: none; border: none; margin: 0;">
+        <div class="leadership-welcome-text-col">
+          <span class="leadership-badge-pill">LEADERSHIP WELCOME</span>
+          <h2 id="welcomeModalTitle" class="leadership-welcome-title">Message from the President</h2>
+          <div class="leadership-quote-block">
+            "Welcome to the official digital portal of the College of the Immaculate Conception (CIC) Enugu, Class of 1995 Alumni Association. Established with a commitment to academic excellence, brotherhood, and the infrastructural advancement of our noble alma mater, the 1995 Set stands as a premier community of distinguished leaders. We empower our members to reconnect, fulfill statutory contributions, and foster a legacy of transformative development. Explore our portals and begin your path to an impactful, unified future with your gallant classmates."
+          </div>
+          <div class="leadership-signatory-name">Engr. (Dr.) David Okon</div>
+          <div class="leadership-signatory-title">PRESIDENT, CIC ENUGU 1995 SET</div>
+          
+          <div class="welcome-actions-bar">
+            <button type="button" class="btn btn-primary" onclick="closeWelcomeModal(true)">
+              EXPLORE PORTAL &rarr;
+            </button>
+            <a href="payment.html" class="btn btn-outline-gold" onclick="closeWelcomeModal(true)" style="text-decoration: none;">
+              PAY DUES &bull; CONTRIBUTE
+            </a>
+          </div>
 
-      <div class="welcome-modal-body">
-        <p class="welcome-intro-text">
-          Welcome to the official digital portal of the <strong>CIC Enugu 1995 Alumni Set</strong>. This unified platform connects classmates, fosters brotherhood, and powers the transparent funding of strategic rehabilitation projects for our beloved alma mater.
-        </p>
-
-        <div class="welcome-features-grid">
-          <div class="welcome-feature-item">
-            <div class="welcome-feature-icon">🏛️</div>
-            <div>
-              <strong>School Projects</strong>
-              <span>Track live alumni-funded classroom, laboratory, and grounds rehabilitation.</span>
-            </div>
-          </div>
-          <div class="welcome-feature-item">
-            <div class="welcome-feature-icon">💳</div>
-            <div>
-              <strong>Dues &amp; Remittances</strong>
-              <span>Direct zero-login settlement with live automated digital receipts.</span>
-            </div>
-          </div>
-          <div class="welcome-feature-item">
-            <div class="welcome-feature-icon">📊</div>
-            <div>
-              <strong>Public Ledger</strong>
-              <span>100% transparent live tracking of all association contributions and funds.</span>
-            </div>
-          </div>
-          <div class="welcome-feature-item">
-            <div class="welcome-feature-icon">🤝</div>
-            <div>
-              <strong>Alumni Network</strong>
-              <span>Reconnect with fellow 1995 classmates, view members, and join meetings.</span>
-            </div>
-          </div>
+          <label class="welcome-dismiss-toggle" for="welcomeDontShowAgain">
+            <input type="checkbox" id="welcomeDontShowAgain" checked>
+            <span>Don't show this welcome message again on this device</span>
+          </label>
         </div>
 
-        <div class="welcome-actions-bar">
-          <button type="button" class="btn btn-primary btn-lg" onclick="closeWelcomeModal(true)">
-            EXPLORE PORTAL &rarr;
-          </button>
-          <a href="payment.html" class="btn btn-outline-gold btn-lg" onclick="closeWelcomeModal(true)" style="text-decoration: none;">
-            PAY DUES / CONTRIBUTE
-          </a>
+        <div class="leadership-welcome-photo-col">
+          <div class="leadership-photo-container">
+            <img src="images/president-portrait.jpg" alt="President, CIC Alumni 1995 Set" width="394" height="378">
+            <div class="leadership-office-pill">OFFICE OF THE PRESIDENT</div>
+          </div>
         </div>
-
-        <label class="welcome-dismiss-toggle" for="welcomeDontShowAgain">
-          <input type="checkbox" id="welcomeDontShowAgain" checked>
-          <span>Don't show this welcome message again on this device</span>
-        </label>
       </div>
     </div>
   `;

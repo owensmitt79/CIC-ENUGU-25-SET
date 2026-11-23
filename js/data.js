@@ -140,8 +140,6 @@ const DEFAULT_CONFIG = {
   backendUrl: 'http://localhost:5050',
   apiUrl: 'http://localhost:5050/api',
   monthlyDuesRate: 5000,
-  annualDuesRate: 25000,
-  reunionFeeRate: 15000,
   activeGateway: 'Paystack', // 'Paystack' | 'Flutterwave' | 'Monnify' | 'Remita'
   gatewayMode: 'Live Mode',
   paystackPublicKey: 'pk_live_c45ff9a3fe47e5e647763287bc4b83e6de244212'
@@ -149,14 +147,9 @@ const DEFAULT_CONFIG = {
 
 const DEFAULT_CATEGORIES = [
   { id: 'monthly_dues', name: 'Monthly Dues', type: 'monthly', baseAmount: 5000, active: true, description: 'Mandatory monthly welfare and operations dues.' },
-  { id: 'annual_dues', name: 'Annual Dues', type: 'fixed', baseAmount: 25000, active: true, description: 'One-time annual alumni registration and membership dues.' },
-  { id: 'development_levy', name: 'Development Levy', type: 'fixed', baseAmount: 10000, active: true, description: 'Special contribution towards school infrastructure and grounds.' },
   { id: 'welfare_contribution', name: 'Welfare Contribution', type: 'custom', baseAmount: 5000, active: true, description: 'Voluntary support fund for alumni welfare and emergency assistance.' },
   { id: 'donation', name: 'Donation', type: 'custom', baseAmount: 10000, active: true, description: 'General philanthropy and endowment donations for the association.' },
   { id: 'project_contribution', name: 'Project Contribution', type: 'custom', baseAmount: 20000, active: true, description: 'Direct financing of ongoing alumni school rehabilitation projects.' },
-  { id: 'event_registration', name: 'Event Registration', type: 'fixed', baseAmount: 5000, active: true, description: 'Participation and registration tickets for alumni gatherings.' },
-  { id: 'reunion_fee', name: 'Reunion Fee', type: 'fixed', baseAmount: 15000, active: true, description: 'Comprehensive registration and package for the Grand Alumni Reunion.' },
-  { id: 'special_levy', name: 'Special Levy', type: 'custom', baseAmount: 5000, active: true, description: 'Executive council authorized special project assessment.' },
   { id: 'other_payments', name: 'Other Payments', type: 'custom', baseAmount: 5000, active: true, description: 'Miscellaneous alumni association fees and contributions.' }
 ];
 
@@ -384,15 +377,20 @@ const DataStore = {
 
   getCategories() {
     let cats = this.get(STORAGE_KEYS.CATEGORIES);
-    const initialized = (typeof localStorage !== 'undefined') ? localStorage.getItem('haa_categories_initialized_v1') : null;
+    const REMOVED_CATEGORY_IDS = ['annual_dues', 'development_levy', 'event_registration', 'reunion_fee', 'special_levy'];
+    const initialized = (typeof localStorage !== 'undefined') ? localStorage.getItem('haa_categories_initialized_v2') : null;
+
     if (!initialized || cats === null || cats === undefined || !Array.isArray(cats)) {
-      if (!initialized) {
-        cats = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+      cats = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
+      this.saveCategories(cats);
+      try { localStorage.setItem('haa_categories_initialized_v2', 'true'); } catch (_) {}
+    } else {
+      // Purge removed categories from existing browser cache
+      const filtered = cats.filter(c => !REMOVED_CATEGORY_IDS.includes(c.id));
+      if (filtered.length !== cats.length) {
+        cats = filtered;
         this.saveCategories(cats);
-        try { localStorage.setItem('haa_categories_initialized_v1', 'true'); } catch (_) {}
-      } else if (!Array.isArray(cats)) {
-        cats = [];
-        this.saveCategories(cats);
+        try { localStorage.setItem('haa_categories_pulse', Date.now().toString()); } catch (_) {}
       }
     }
     return cats;
@@ -405,7 +403,7 @@ const DataStore = {
   resetCategories() {
     const cats = this.getDefaultCategories();
     this.saveCategories(cats);
-    try { localStorage.setItem('haa_categories_initialized_v1', 'true'); } catch (_) {}
+    try { localStorage.setItem('haa_categories_initialized_v2', 'true'); } catch (_) {}
     return cats;
   },
 

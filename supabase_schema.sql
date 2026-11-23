@@ -298,19 +298,16 @@ ON system_config FOR SELECT USING (true);
 -- ============================================================================
 -- 4. INITIAL SEED DATA
 -- ============================================================================
-INSERT INTO system_config (id, association_name, slogan, monthly_dues_rate, annual_dues_rate)
-VALUES (1, 'CIC ALUMNI 1995 SET', 'Connecting the Past. Building the Future.', 5000.00, 25000.00)
+INSERT INTO system_config (id, association_name, slogan, monthly_dues_rate)
+VALUES (1, 'CIC ALUMNI 1995 SET', 'Connecting the Past. Building the Future.', 5000.00)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO payment_categories (id, name, type, base_amount, description) VALUES
 ('monthly_dues', 'Monthly Dues', 'monthly', 5000.00, 'Mandatory monthly welfare and operations dues.'),
-('annual_dues', 'Annual Dues', 'fixed', 25000.00, 'One-time annual alumni registration and membership dues.'),
-('development_levy', 'Development Levy', 'fixed', 10000.00, 'Special contribution towards school infrastructure and grounds.'),
 ('welfare_contribution', 'Welfare Contribution', 'custom', 5000.00, 'Voluntary support fund for alumni welfare and emergency assistance.'),
 ('donation', 'Donation', 'custom', 10000.00, 'General philanthropy and endowment donations for the association.'),
 ('project_contribution', 'Project Contribution', 'custom', 20000.00, 'Direct financing of ongoing alumni school rehabilitation projects.'),
-('event_registration', 'Event Registration', 'fixed', 5000.00, 'Participation and registration tickets for alumni gatherings.'),
-('reunion_fee', 'Reunion Fee', 'fixed', 15000.00, 'Registration and package for the Grand Alumni Reunion.')
+('other_payments', 'Other Payments', 'custom', 5000.00, 'Miscellaneous alumni association fees and contributions.')
 ON CONFLICT (id) DO NOTHING;
 
 -- Seed the 4 Core Projects via the Autonomous Function
