@@ -2057,9 +2057,12 @@ function createWelcomeModalElement() {
     <div class="modal-card welcome-modal-card leadership-style" role="dialog" aria-modal="true" aria-labelledby="welcomeModalTitle">
       <button type="button" class="modal-close-btn welcome-close-btn" onclick="closeWelcomeModal()" aria-label="Close Welcome Popup">&times;</button>
       
-      <div class="leadership-welcome-card" style="box-shadow: none; border: none; margin: 0;">
+      <div class="leadership-welcome-card" style="box-shadow: none; border: none; margin: 0; grid-template-columns: 1fr;">
         <div class="leadership-welcome-text-col">
-          <span class="leadership-badge-pill">LEADERSHIP WELCOME</span>
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 0.85rem; flex-wrap: wrap;">
+            <span class="leadership-badge-pill" style="margin-bottom: 0;">LEADERSHIP WELCOME</span>
+            <span style="font-size: 0.75rem; font-weight: 700; color: var(--slate-400); letter-spacing: 0.05em; text-transform: uppercase;">Class of 1995 &bull; C.I.C. Enugu</span>
+          </div>
           <h2 id="welcomeModalTitle" class="leadership-welcome-title">Message from the President</h2>
           <div class="leadership-quote-block">
             "Welcome to the official digital portal of the College of the Immaculate Conception (CIC) Enugu, Class of 1995 Alumni Association. Established with a commitment to academic excellence, brotherhood, and the infrastructural advancement of our noble alma mater, the 1995 Set stands as a premier community of distinguished leaders. We empower our members to reconnect, fulfill statutory contributions, and foster a legacy of transformative development. Explore our portals and begin your path to an impactful, unified future with your gallant classmates."
@@ -2067,7 +2070,7 @@ function createWelcomeModalElement() {
           <div class="leadership-signatory-name">Engr. (Dr.) David Okon</div>
           <div class="leadership-signatory-title">PRESIDENT, CIC ENUGU 1995 SET</div>
           
-          <div class="welcome-actions-bar">
+          <div class="welcome-actions-bar" style="margin-top: 1.5rem; margin-bottom: 1rem;">
             <button type="button" class="btn btn-primary" onclick="closeWelcomeModal(true)">
               EXPLORE PORTAL &rarr;
             </button>
@@ -2080,13 +2083,6 @@ function createWelcomeModalElement() {
             <input type="checkbox" id="welcomeDontShowAgain" checked>
             <span>Don't show this welcome message again on this device</span>
           </label>
-        </div>
-
-        <div class="leadership-welcome-photo-col">
-          <div class="leadership-photo-container">
-            <img src="images/president-portrait.jpg" alt="President, CIC Alumni 1995 Set" width="394" height="378">
-            <div class="leadership-office-pill">OFFICE OF THE PRESIDENT</div>
-          </div>
         </div>
       </div>
     </div>
