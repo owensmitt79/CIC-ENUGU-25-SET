@@ -34,6 +34,26 @@
     lastPingCheck: 0,
 
     /**
+     * Universal Supabase Client Singleton Getter
+     */
+    getSupabaseClient() {
+      if (typeof window !== 'undefined' && window.supabaseClient && typeof window.supabaseClient.from === 'function') {
+        return window.supabaseClient;
+      }
+      if (typeof window !== 'undefined' && typeof window.getSupabaseClient === 'function') {
+        const client = window.getSupabaseClient();
+        if (client && typeof client.from === 'function') return client;
+      }
+      if (typeof window !== 'undefined' && window.supabase && typeof window.supabase.createClient === 'function') {
+        try {
+          window.supabaseClient = window.supabase.createClient('https://kyyoahufvlahubrkxgyo.supabase.co', 'sb_publishable_qAVO4TSs5DGJJnNMI_cn1A_TZ35Qb_J');
+          return window.supabaseClient;
+        } catch (_) {}
+      }
+      return null;
+    },
+
+    /**
      * Set custom API Base URL dynamically
      */
     setBaseUrl(url) {
@@ -342,14 +362,53 @@
     },
 
     // -------------------------------------------------------------
-    // DUES CATEGORIES
+    // DUES CATEGORIES (SUPABASE DIRECT + BACKEND FALLBACK)
     // -------------------------------------------------------------
     Categories: {
       async getAll() {
+        const sb = ApiClient.getSupabaseClient();
+        if (sb && typeof sb.from === 'function') {
+          try {
+            const { data, error } = await sb.from('payment_categories').select('*').order('created_at', { ascending: true });
+            if (!error && Array.isArray(data) && data.length > 0) {
+              return {
+                status: 'success',
+                data: data.map(r => ({
+                  id: r.id,
+                  name: r.name,
+                  type: r.type,
+                  baseAmount: Number(r.base_amount || 0),
+                  description: r.description || '',
+                  active: r.is_active !== false
+                }))
+              };
+            }
+          } catch (e) {
+            console.warn('[ApiClient.Categories] Supabase fetch error:', e.message);
+          }
+        }
         return ApiClient.request('/categories');
       },
 
       async create(catData) {
+        const sb = ApiClient.getSupabaseClient();
+        if (sb && typeof sb.from === 'function') {
+          try {
+            const payload = {
+              id: catData.id,
+              name: catData.name,
+              type: catData.type || 'custom',
+              base_amount: Number(catData.baseAmount || 0),
+              description: catData.description || '',
+              is_active: catData.active !== false
+            };
+            const { data, error } = await sb.from('payment_categories').upsert(payload).select();
+            if (!error) return { status: 'success', data };
+            console.warn('[ApiClient.Categories] Supabase create error:', error.message);
+          } catch (e) {
+            console.warn('[ApiClient.Categories] Supabase create exception:', e.message);
+          }
+        }
         return ApiClient.request('/categories', {
           method: 'POST',
           body: catData
@@ -357,6 +416,23 @@
       },
 
       async update(id, catData) {
+        const sb = ApiClient.getSupabaseClient();
+        if (sb && typeof sb.from === 'function') {
+          try {
+            const payload = {
+              name: catData.name,
+              type: catData.type,
+              base_amount: Number(catData.baseAmount || 0),
+              description: catData.description,
+              is_active: catData.active !== false
+            };
+            const { data, error } = await sb.from('payment_categories').update(payload).eq('id', id).select();
+            if (!error) return { status: 'success', data };
+            console.warn('[ApiClient.Categories] Supabase update error:', error.message);
+          } catch (e) {
+            console.warn('[ApiClient.Categories] Supabase update exception:', e.message);
+          }
+        }
         return ApiClient.request(`/categories/${id}`, {
           method: 'PUT',
           body: catData
@@ -364,9 +440,38 @@
       },
 
       async delete(id) {
+        const sb = ApiClient.getSupabaseClient();
+        if (sb && typeof sb.from === 'function') {
+          try {
+            const { error } = await sb.from('payment_categories').delete().eq('id', id);
+            if (!error) return { status: 'success' };
+            console.warn('[ApiClient.Categories] Supabase delete error:', error.message);
+          } catch (e) {
+            console.warn('[ApiClient.Categories] Supabase delete exception:', e.message);
+          }
+        }
         return ApiClient.request(`/categories/${id}`, {
           method: 'DELETE'
         });
+      },
+
+      async syncAll(cats) {
+        const sb = ApiClient.getSupabaseClient();
+        if (!sb || !Array.isArray(cats) || cats.length === 0) return;
+        try {
+          const rows = cats.map(c => ({
+            id: c.id,
+            name: c.name,
+            type: c.type || 'custom',
+            base_amount: Number(c.baseAmount || 0),
+            description: c.description || '',
+            is_active: c.active !== false
+          }));
+          const { error } = await sb.from('payment_categories').upsert(rows);
+          if (error) console.warn('[ApiClient.Categories.syncAll] Upsert error:', error.message);
+        } catch (e) {
+          console.warn('[ApiClient.Categories.syncAll] Exception:', e.message);
+        }
       },
 
       async getPayers(id) {
@@ -375,14 +480,52 @@
     },
 
     // -------------------------------------------------------------
-    // ASSOCIATION CONFIG
+    // ASSOCIATION CONFIG (SUPABASE DIRECT + BACKEND FALLBACK)
     // -------------------------------------------------------------
     Config: {
       async get() {
+        const sb = ApiClient.getSupabaseClient();
+        if (sb && typeof sb.from === 'function') {
+          try {
+            const { data, error } = await sb.from('system_config').select('*').eq('id', 1).maybeSingle();
+            if (!error && data) {
+              return {
+                status: 'success',
+                data: {
+                  associationName: data.association_name || 'CIC ALUMNI 1995 SET',
+                  slogan: data.slogan || 'Connecting the Past. Building the Future.',
+                  monthlyDuesRate: Number(data.monthly_dues_rate || 5000),
+                  activeGateway: data.active_gateway || 'Paystack',
+                  presidentImage: data.president_image || 'images/president.jpg?v=2.0'
+                }
+              };
+            }
+          } catch (e) {
+            console.warn('[ApiClient.Config] Supabase fetch error:', e.message);
+          }
+        }
         return ApiClient.request('/config');
       },
 
       async update(configData) {
+        const sb = ApiClient.getSupabaseClient();
+        if (sb && typeof sb.from === 'function') {
+          try {
+            const payload = {
+              id: 1,
+              association_name: configData.associationName,
+              slogan: configData.slogan,
+              monthly_dues_rate: configData.monthlyDuesRate !== undefined ? Number(configData.monthlyDuesRate) : undefined,
+              president_image: configData.presidentImage
+            };
+            Object.keys(payload).forEach(k => payload[k] === undefined && delete payload[k]);
+            const { data, error } = await sb.from('system_config').upsert(payload).select();
+            if (!error) return { status: 'success', data };
+            console.warn('[ApiClient.Config] Supabase update error:', error.message);
+          } catch (e) {
+            console.warn('[ApiClient.Config] Supabase update exception:', e.message);
+          }
+        }
         return ApiClient.request('/config', {
           method: 'PUT',
           body: configData
@@ -555,11 +698,77 @@
     },
 
     // -------------------------------------------------------------
-    // BIDIRECTIONAL SYNC ENGINE WITH LOCALSTORAGE
+    // BIDIRECTIONAL SYNC ENGINE (SUPABASE DIRECT + BACKEND REST)
     // -------------------------------------------------------------
+    subscribeToRealtimeSync(sb) {
+      if (!sb || typeof sb.channel !== 'function') return;
+      if (window._categoriesConfigRealtimeSubscribed) return;
+      window._categoriesConfigRealtimeSubscribed = true;
+
+      try {
+        sb.channel('realtime-categories-config')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'payment_categories' }, async () => {
+            console.log('🔄 Live Realtime update received for payment_categories');
+            const res = await ApiClient.Categories.getAll();
+            if (res && res.data && typeof window.DataStore?.saveCategories === 'function') {
+              window.DataStore.saveCategories(res.data, false);
+            }
+          })
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'system_config' }, async () => {
+            console.log('🔄 Live Realtime update received for system_config');
+            const res = await ApiClient.Config.get();
+            if (res && res.data && typeof window.DataStore?.saveConfig === 'function') {
+              const cur = window.DataStore.getConfig() || {};
+              window.DataStore.saveConfig({ ...cur, ...res.data }, false);
+            }
+          })
+          .subscribe();
+      } catch (err) {
+        console.warn('[Realtime] Categories/Config subscription note:', err.message);
+      }
+    },
+
     async syncWithLocalStorage() {
+      let supabaseSynced = false;
+      const sb = this.getSupabaseClient();
+
+      // 1. Direct Supabase Cloud Synchronization (Zero-dependency & instant)
+      if (sb) {
+        try {
+          // Sync Config
+          try {
+            const cfgRes = await this.Config.get();
+            if (cfgRes?.data && typeof window.DataStore?.saveConfig === 'function') {
+              const cur = window.DataStore.getConfig() || {};
+              window.DataStore.saveConfig({ ...cur, ...cfgRes.data }, false);
+              supabaseSynced = true;
+            }
+          } catch (_) {}
+
+          // Sync Categories
+          try {
+            const catRes = await this.Categories.getAll();
+            if (catRes?.data && Array.isArray(catRes.data) && catRes.data.length > 0 && typeof window.DataStore?.saveCategories === 'function') {
+              window.DataStore.saveCategories(catRes.data, false);
+              supabaseSynced = true;
+            }
+          } catch (_) {}
+
+          // Subscribe to live Realtime database push notifications
+          this.subscribeToRealtimeSync(sb);
+        } catch (sbErr) {
+          console.warn('[ApiClient] Supabase direct sync note:', sbErr.message);
+        }
+      }
+
+      // 2. Secondary Node.js / Express Backend Sync (if live server is reachable)
       const isUp = await this.ping();
       if (!isUp) {
+        if (supabaseSynced) {
+          console.log('⚡ Supabase Cloud Database synced successfully (Categories & System Config are up to date).');
+          if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('datastore:synced'));
+          return true;
+        }
         console.log('ℹ️ Render backend offline or sleeping. Seamlessly using LocalStorage DataStore.');
         return false;
       }
@@ -575,7 +784,7 @@
               ...cfgRes.data,
               backendUrl: ApiClient.backendUrl,
               apiUrl: ApiClient.baseUrl
-            });
+            }, false);
           }
         } catch (_) {}
 
@@ -583,7 +792,7 @@
         try {
           const catRes = await this.Categories.getAll();
           if (catRes?.data && Array.isArray(catRes.data) && catRes.data.length > 0 && typeof window.DataStore?.saveCategories === 'function') {
-            window.DataStore.saveCategories(catRes.data);
+            window.DataStore.saveCategories(catRes.data, false);
           }
         } catch (_) {}
 
@@ -619,7 +828,7 @@
           }
         } catch (_) {}
 
-        console.log('✅ Synchronization complete. LocalStorage updated with database records.');
+        console.log('✅ Full synchronization complete. LocalStorage updated with database records.');
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('datastore:synced'));
         }

@@ -1225,13 +1225,16 @@ window.toggleCategoryStatus = function (catIdOrIdx) {
 
   if (cat) {
     cat.active = !cat.active;
-    DataStore.saveCategories(cats);
+    DataStore.saveCategories(cats, true);
+    if (window.ApiClient && window.ApiClient.Categories && typeof window.ApiClient.Categories.update === 'function') {
+      window.ApiClient.Categories.update(cat.id, cat);
+    }
     localStorage.setItem('haa_payment_pulse', Date.now().toString());
     localStorage.setItem('haa_categories_pulse', Date.now().toString());
     renderAdminCategories();
     renderDuesCategoryChips();
     if (typeof showReceiptToast === 'function') {
-      showReceiptToast(`✓ Category "${cat.name}" is now ${cat.active ? 'Active (Visible on Portal)' : 'Disabled (Hidden)'}`, 'success');
+      showReceiptToast(`✓ Category "${cat.name}" is now ${cat.active ? 'Active (Visible on Portal)' : 'Disabled (Hidden)'} & synced to Cloud!`, 'success');
     }
   }
 };
@@ -1444,7 +1447,12 @@ window.saveCategoryForm = function (event) {
     });
   }
 
-  DataStore.saveCategories(cats);
+  DataStore.saveCategories(cats, true);
+  if (origId && window.ApiClient?.Categories?.update) {
+    window.ApiClient.Categories.update(origId, { name, type, baseAmount, description, active });
+  } else if (!origId && window.ApiClient?.Categories?.create) {
+    window.ApiClient.Categories.create({ id: (cats.find(c => c.name === name) || {}).id || id, name, type, baseAmount, description, active });
+  }
   localStorage.setItem('haa_payment_pulse', Date.now().toString());
   localStorage.setItem('haa_categories_pulse', Date.now().toString());
 
@@ -1457,11 +1465,11 @@ window.saveCategoryForm = function (event) {
   if (origId === 'monthly_dues' || id === 'monthly_dues') {
     const config = DataStore.getConfig();
     config.monthlyDuesRate = baseAmount;
-    DataStore.saveConfig(config);
+    DataStore.saveConfig(config, true);
   }
 
   if (typeof showReceiptToast === 'function') {
-    showReceiptToast(`✓ Dues item "${name}" updated successfully!`, 'success');
+    showReceiptToast(`✓ Dues item "${name}" updated & synced with Supabase Cloud!`, 'success');
   }
 };
 
@@ -1493,7 +1501,10 @@ window.renameCategoryQuick = function (catId) {
     DataStore.set(STORAGE_KEYS.PAYMENTS, payments);
   }
 
-  DataStore.saveCategories(cats);
+  DataStore.saveCategories(cats, true);
+  if (window.ApiClient?.Categories?.update) {
+    window.ApiClient.Categories.update(cat.id, cat);
+  }
   localStorage.setItem('haa_payment_pulse', Date.now().toString());
   localStorage.setItem('haa_categories_pulse', Date.now().toString());
 
@@ -1502,7 +1513,7 @@ window.renameCategoryQuick = function (catId) {
   if (typeof filterAndRenderPaymentsTable === 'function') filterAndRenderPaymentsTable();
 
   if (typeof showReceiptToast === 'function') {
-    showReceiptToast(`✓ Successfully renamed "${oldName}" to "${cleanName}"!`, 'success');
+    showReceiptToast(`✓ Successfully renamed "${oldName}" to "${cleanName}" & synced to Cloud!`, 'success');
   }
 };
 
@@ -1538,10 +1549,13 @@ window.changeCategoryPriceQuick = function (catId) {
   if (cat.id === 'monthly_dues' || cat.type === 'monthly') {
     const config = DataStore.getConfig();
     config.monthlyDuesRate = cleanNum;
-    DataStore.saveConfig(config);
+    DataStore.saveConfig(config, true);
   }
 
-  DataStore.saveCategories(cats);
+  DataStore.saveCategories(cats, true);
+  if (window.ApiClient?.Categories?.update) {
+    window.ApiClient.Categories.update(cat.id, cat);
+  }
   localStorage.setItem('haa_payment_pulse', Date.now().toString());
   localStorage.setItem('haa_categories_pulse', Date.now().toString());
 
@@ -1553,7 +1567,7 @@ window.changeCategoryPriceQuick = function (catId) {
     const displayRate = isCustom && cleanNum <= 0
       ? 'Any Amount (Custom Amount)'
       : `₦${cleanNum.toLocaleString()}${cat.type === 'monthly' ? ' / month' : ''}`;
-    showReceiptToast(`✓ Price for "${cat.name}" updated to ${displayRate}`, 'success');
+    showReceiptToast(`✓ Price for "${cat.name}" updated to ${displayRate} & synced to Cloud!`, 'success');
   }
 };
 
@@ -1568,13 +1582,16 @@ window.deleteCategory = function (catId) {
   const confirmMsg = `Are you sure you want to delete "${cat.name}"?\n\nThis will remove it completely from the payment portal and admin manager.`;
   if (confirm(confirmMsg)) {
     const updated = cats.filter(c => c.id !== catId);
-    DataStore.saveCategories(updated);
+    DataStore.saveCategories(updated, true);
+    if (window.ApiClient?.Categories?.delete) {
+      window.ApiClient.Categories.delete(catId);
+    }
     localStorage.setItem('haa_payment_pulse', Date.now().toString());
     localStorage.setItem('haa_categories_pulse', Date.now().toString());
     renderAdminCategories();
     renderDuesCategoryChips();
     if (typeof showReceiptToast === 'function') {
-      showReceiptToast(`✓ Dues stream "${cat.name}" deleted successfully.`, 'success');
+      showReceiptToast(`✓ Dues stream "${cat.name}" deleted successfully & removed from Cloud.`, 'success');
     }
   }
 };

@@ -369,10 +369,18 @@ const DataStore = {
     };
   },
 
-  saveConfig(cfg) {
+  saveConfig(cfg, syncToCloud = true) {
     this.set(STORAGE_KEYS.CONFIG, cfg);
-    if (typeof window !== 'undefined' && window.ApiClient && cfg && cfg.backendUrl) {
-      window.ApiClient.setBaseUrl(cfg.backendUrl);
+    if (typeof window !== 'undefined') {
+      if (window.ApiClient && cfg && cfg.backendUrl) {
+        window.ApiClient.setBaseUrl(cfg.backendUrl);
+      }
+      window.dispatchEvent(new CustomEvent('datastore:config_updated', { detail: cfg }));
+      if (syncToCloud && window.ApiClient && window.ApiClient.Config && typeof window.ApiClient.Config.update === 'function') {
+        window.ApiClient.Config.update(cfg).catch(err => {
+          console.warn('[DataStore] Background config sync note:', err.message || err);
+        });
+      }
     }
   },
 
@@ -386,7 +394,7 @@ const DataStore = {
   savePresidentImage(imageUrl) {
     const config = this.getConfig();
     config.presidentImage = imageUrl;
-    this.saveConfig(config);
+    this.saveConfig(config, true);
     try {
       if (typeof localStorage !== 'undefined') {
         localStorage.setItem('cic_president_image', imageUrl);
@@ -404,16 +412,16 @@ const DataStore = {
     const REMOVED_CATEGORY_IDS = ['annual_dues', 'development_levy', 'event_registration', 'reunion_fee', 'special_levy'];
     const initialized = (typeof localStorage !== 'undefined') ? localStorage.getItem('haa_categories_initialized_v2') : null;
 
-    if (!initialized || cats === null || cats === undefined || !Array.isArray(cats)) {
+    if (!initialized || cats === null || cats === undefined || !Array.isArray(cats) || cats.length === 0) {
       cats = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
-      this.saveCategories(cats);
+      this.saveCategories(cats, false);
       try { localStorage.setItem('haa_categories_initialized_v2', 'true'); } catch (_) {}
     } else {
       // Purge removed categories from existing browser cache
       const filtered = cats.filter(c => !REMOVED_CATEGORY_IDS.includes(c.id));
       if (filtered.length !== cats.length) {
         cats = filtered;
-        this.saveCategories(cats);
+        this.saveCategories(cats, false);
         try { localStorage.setItem('haa_categories_pulse', Date.now().toString()); } catch (_) {}
       }
     }
@@ -426,16 +434,21 @@ const DataStore = {
 
   resetCategories() {
     const cats = this.getDefaultCategories();
-    this.saveCategories(cats);
+    this.saveCategories(cats, true);
     try { localStorage.setItem('haa_categories_initialized_v2', 'true'); } catch (_) {}
     return cats;
   },
 
-  saveCategories(cats) {
+  saveCategories(cats, syncToCloud = true) {
     this.set(STORAGE_KEYS.CATEGORIES, cats);
     try { localStorage.setItem('haa_categories_pulse', Date.now().toString()); } catch (_) {}
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('datastore:categories_updated', { detail: cats }));
+      if (syncToCloud && window.ApiClient && window.ApiClient.Categories && typeof window.ApiClient.Categories.syncAll === 'function') {
+        window.ApiClient.Categories.syncAll(cats).catch(err => {
+          console.warn('[DataStore] Background categories sync note:', err.message || err);
+        });
+      }
     }
   },
 

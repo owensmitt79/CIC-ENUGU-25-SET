@@ -2055,11 +2055,44 @@ window.addEventListener('storage', function(e) {
   if (e.key === 'cic_president_image' || e.key === 'haa_config_v1') {
     syncPresidentImages();
   }
+  if (e.key === 'haa_categories_v1' || e.key === 'haa_categories_pulse') {
+    if (typeof renderCategoryCards === 'function') renderCategoryCards();
+    if (typeof updateAmountConfigView === 'function') updateAmountConfigView();
+  }
 });
 
 // Listen for same-window / in-app DataStore updates
 window.addEventListener('datastore:updated', function(e) {
   syncFrontendData(e.detail ? e.detail.key : null);
+});
+
+// Listen for category updates across tabs, same-window, or Supabase realtime
+window.addEventListener('datastore:categories_updated', function(e) {
+  if (typeof renderCategoryCards === 'function') {
+    renderCategoryCards();
+  }
+  if (typeof updateAmountConfigView === 'function') {
+    updateAmountConfigView();
+  }
+});
+
+// Listen for config updates
+window.addEventListener('datastore:config_updated', function(e) {
+  if (typeof updateAmountConfigView === 'function') {
+    updateAmountConfigView();
+  }
+  syncPresidentImages();
+});
+
+// Listen for global sync completion
+window.addEventListener('datastore:synced', function() {
+  if (typeof renderCategoryCards === 'function') {
+    renderCategoryCards();
+  }
+  if (typeof updateAmountConfigView === 'function') {
+    updateAmountConfigView();
+  }
+  syncPresidentImages();
 });
 
 window.addEventListener('datastore:president_image_updated', function(e) {

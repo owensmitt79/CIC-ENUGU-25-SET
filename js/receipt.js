@@ -238,10 +238,11 @@
                 ₦${amountVal.toLocaleString()}
               </td>
             </tr>
+            ${(record.surcharge && Number(record.surcharge) > 0) ? `
             <tr style="background: var(--slate-50); font-size: 0.85rem; color: var(--slate-600);">
               <td colspan="2">Secretariat Processing Fee &amp; Bank Surcharge:</td>
-              <td style="text-align: right; font-weight: 600; color: var(--emerald-600);">₦0.00 (Absorbed)</td>
-            </tr>
+              <td style="text-align: right; font-weight: 600; color: var(--emerald-600);">₦${Number(record.surcharge).toLocaleString()}</td>
+            </tr>` : ''}
             <tr class="total-row">
               <td colspan="2" style="font-weight: 800; letter-spacing: 0.04em;">TOTAL AMOUNT SETTLED</td>
               <td style="text-align: right; font-size: 1.35rem; font-weight: 900; color: var(--cic-blue-900);">
