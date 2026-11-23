@@ -669,24 +669,38 @@ async function syncPublicGalleryFromSupabase() {
   if (!sb || typeof sb.from !== 'function') return;
 
   try {
-    const { data, error } = await sb.from('gallery').select('*').order('created_at', { ascending: false });
+    // 6-second timeout safety guard so cloud latency never blocks the UI
+    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Sync timeout')), 6000));
+    const fetchPromise = sb.from('gallery').select('*').order('created_at', { ascending: false });
+    
+    const { data, error } = await Promise.race([fetchPromise, timeoutPromise]);
     if (!error && Array.isArray(data) && data.length > 0 && typeof DataStore !== 'undefined') {
       const localList = DataStore.getGallery() || [];
-      const localMap = new Map(localList.map(item => [item.id, item]));
-      data.forEach(item => {
-        localMap.set(item.id, {
-          id: item.id,
-          title: item.title,
-          category: item.category,
-          image: item.image,
-          caption: item.caption
+      const localIds = localList.map(g => g.id).join(',');
+      const cloudIds = data.map(g => g.id).join(',');
+      
+      let hasChanges = localIds !== cloudIds || localList.length !== data.length;
+      if (!hasChanges) {
+        hasChanges = data.some((item, i) => localList[i] && (localList[i].title !== item.title || localList[i].image !== item.image));
+      }
+
+      if (hasChanges) {
+        const localMap = new Map(localList.map(item => [item.id, item]));
+        data.forEach(item => {
+          localMap.set(item.id, {
+            id: item.id,
+            title: item.title,
+            category: item.category,
+            image: item.image,
+            caption: item.caption
+          });
         });
-      });
-      DataStore.saveGallery(Array.from(localMap.values()));
-      renderGallery(true);
+        DataStore.saveGallery(Array.from(localMap.values()));
+        renderGallery(true);
+      }
     }
   } catch (err) {
-    console.warn('[Gallery] Supabase sync note:', err);
+    console.warn('[Gallery] Background cloud sync note:', err.message || err);
   }
 }
 

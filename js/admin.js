@@ -3901,25 +3901,36 @@ async function syncGalleryWithSupabase() {
   if (!sb || typeof sb.from !== 'function') return;
 
   try {
-    const { data, error } = await sb.from('gallery').select('*').order('created_at', { ascending: false });
+    const timeoutPromise = new Promise((_, reject) => setTimeout(() => reject(new Error('Sync timeout')), 6000));
+    const fetchPromise = sb.from('gallery').select('*').order('created_at', { ascending: false });
+    const { data, error } = await Promise.race([fetchPromise, timeoutPromise]);
     if (!error && Array.isArray(data) && data.length > 0) {
       const localList = DataStore.getGallery();
-      const localMap = new Map(localList.map(item => [item.id, item]));
-      data.forEach(item => {
-        localMap.set(item.id, {
-          id: item.id,
-          title: item.title,
-          category: item.category,
-          image: item.image,
-          caption: item.caption
+      const localIds = localList.map(g => g.id).join(',');
+      const cloudIds = data.map(g => g.id).join(',');
+      let hasChanges = localIds !== cloudIds || localList.length !== data.length;
+      if (!hasChanges) {
+        hasChanges = data.some((item, i) => localList[i] && (localList[i].title !== item.title || localList[i].image !== item.image));
+      }
+
+      if (hasChanges) {
+        const localMap = new Map(localList.map(item => [item.id, item]));
+        data.forEach(item => {
+          localMap.set(item.id, {
+            id: item.id,
+            title: item.title,
+            category: item.category,
+            image: item.image,
+            caption: item.caption
+          });
         });
-      });
-      DataStore.saveGallery(Array.from(localMap.values()));
-      renderAdminGallery();
-      updateNewsGalleryBadgeCounts();
+        DataStore.saveGallery(Array.from(localMap.values()));
+        renderAdminGallery();
+        updateNewsGalleryBadgeCounts();
+      }
     }
   } catch (err) {
-    console.warn('[Gallery] Supabase sync note:', err);
+    console.warn('[Gallery] Supabase sync note:', err.message || err);
   }
 }
 window.syncGalleryWithSupabase = syncGalleryWithSupabase;
@@ -3953,8 +3964,8 @@ function handleGalleryPhotoUpload(file) {
   }
   if (previewBox) previewBox.style.display = 'block';
 
-  // Fast 960px dimension at 0.70 compression produces rapid ~35KB payload with razor-sharp quality
-  window.optimizeImageFile(file, 960, 0.70).then(dataUrl => {
+  // Fast 750px dimension at 0.62 compression produces rapid ~35KB payload with high quality
+  window.optimizeImageFile(file, 750, 0.62).then(dataUrl => {
     if (dataUrlHidden) dataUrlHidden.value = dataUrl;
     if (previewImg) previewImg.src = dataUrl;
     const estKb = Math.round(dataUrl.length * 0.75 / 1024);
@@ -4098,7 +4109,7 @@ window.saveAdminGalleryPhoto = async function(event) {
       btnSave.innerHTML = `<span>Optimizing photo...</span>`;
     }
     try {
-      dataUrl = await window.optimizeImageFile(window._pendingGalleryFile, 960, 0.70);
+      dataUrl = await window.optimizeImageFile(window._pendingGalleryFile, 750, 0.62);
       const dataUrlHidden = document.getElementById('galleryPhotoDataUrl');
       if (dataUrlHidden) dataUrlHidden.value = dataUrl;
     } catch (err) {
