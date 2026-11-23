@@ -383,11 +383,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
       DataStore.addPayment(newRecord);
 
-      // Pulse storage for live cross-tab updates
-      try {
-        localStorage.setItem('haa_payment_pulse', Date.now().toString());
-      } catch (_) { }
-
       // Keep Members Directory synchronized with Active status
       try {
         const members = DataStore.getMembers() || [];
@@ -1229,8 +1224,6 @@ window.toggleCategoryStatus = function (catIdOrIdx) {
     if (window.ApiClient && window.ApiClient.Categories && typeof window.ApiClient.Categories.update === 'function') {
       window.ApiClient.Categories.update(cat.id, cat);
     }
-    localStorage.setItem('haa_payment_pulse', Date.now().toString());
-    localStorage.setItem('haa_categories_pulse', Date.now().toString());
     renderAdminCategories();
     renderDuesCategoryChips();
     if (typeof showReceiptToast === 'function') {
@@ -1453,8 +1446,6 @@ window.saveCategoryForm = function (event) {
   } else if (!origId && window.ApiClient?.Categories?.create) {
     window.ApiClient.Categories.create({ id: (cats.find(c => c.name === name) || {}).id || id, name, type, baseAmount, description, active });
   }
-  localStorage.setItem('haa_payment_pulse', Date.now().toString());
-  localStorage.setItem('haa_categories_pulse', Date.now().toString());
 
   closeCategoryModal();
   renderAdminCategories();
@@ -1505,8 +1496,6 @@ window.renameCategoryQuick = function (catId) {
   if (window.ApiClient?.Categories?.update) {
     window.ApiClient.Categories.update(cat.id, cat);
   }
-  localStorage.setItem('haa_payment_pulse', Date.now().toString());
-  localStorage.setItem('haa_categories_pulse', Date.now().toString());
 
   renderAdminCategories();
   renderDuesCategoryChips();
@@ -1556,8 +1545,6 @@ window.changeCategoryPriceQuick = function (catId) {
   if (window.ApiClient?.Categories?.update) {
     window.ApiClient.Categories.update(cat.id, cat);
   }
-  localStorage.setItem('haa_payment_pulse', Date.now().toString());
-  localStorage.setItem('haa_categories_pulse', Date.now().toString());
 
   renderAdminCategories();
   renderDuesCategoryChips();
@@ -1586,8 +1573,6 @@ window.deleteCategory = function (catId) {
     if (window.ApiClient?.Categories?.delete) {
       window.ApiClient.Categories.delete(catId);
     }
-    localStorage.setItem('haa_payment_pulse', Date.now().toString());
-    localStorage.setItem('haa_categories_pulse', Date.now().toString());
     renderAdminCategories();
     renderDuesCategoryChips();
     if (typeof showReceiptToast === 'function') {
@@ -1619,8 +1604,6 @@ window.viewCategoryPayersInLedger = function (catName) {
 window.resetDefaultCategories = function () {
   if (confirm('Are you sure you want to reset all payment categories to the association standard defaults?\n\nCustom categories will be replaced with the 10 approved general assembly dues streams.')) {
     DataStore.resetCategories();
-    localStorage.setItem('haa_payment_pulse', Date.now().toString());
-    localStorage.setItem('haa_categories_pulse', Date.now().toString());
     renderAdminCategories();
     renderDuesCategoryChips();
     if (typeof showReceiptToast === 'function') {
@@ -1640,8 +1623,6 @@ window.clearAllCategories = function () {
   const confirmMsg = `Are you sure you want to delete all ${cats.length} dues and payment categories from the manager?\n\nThis will remove them completely from the payment portal and admin manager.`;
   if (confirm(confirmMsg)) {
     DataStore.saveCategories([]);
-    localStorage.setItem('haa_payment_pulse', Date.now().toString());
-    localStorage.setItem('haa_categories_pulse', Date.now().toString());
     renderAdminCategories();
     renderDuesCategoryChips();
     if (typeof filterAndRenderPaymentsTable === 'function') filterAndRenderPaymentsTable();
@@ -1732,11 +1713,6 @@ window.resetSystemFinancialData = async function () {
         console.warn('[Admin] Note clearing Supabase cloud payments:', err.message);
       }
     }
-
-    try {
-      localStorage.setItem('haa_payment_pulse', Date.now().toString());
-      localStorage.setItem('haa_sync_pulse', Date.now().toString());
-    } catch (_) { }
 
     loadAdminDashboardData();
     if (typeof filterAndRenderPaymentsTable === 'function') filterAndRenderPaymentsTable();
@@ -4683,7 +4659,7 @@ function initAdminLeadershipMembers() {
 window.initAdminPresidentStudio = function () {
   const currentImg = (typeof DataStore !== 'undefined' && DataStore.getPresidentImage)
     ? DataStore.getPresidentImage()
-    : (localStorage.getItem('cic_president_image') || 'images/president.jpg?v=2.0');
+    : 'images/president.jpg?v=2.0';
 
   const preview = document.getElementById('adminPresidentLivePreview');
   const urlInput = document.getElementById('adminPresidentUrlInput');
@@ -4723,11 +4699,9 @@ window.handleAdminPresidentPhotoUpload = function (event) {
 
       const optimizedDataUrl = canvas.toDataURL('image/jpeg', 0.86);
 
-      // Save to DataStore
+      // Save to DataStore & Supabase Cloud
       if (typeof DataStore !== 'undefined' && DataStore.savePresidentImage) {
         DataStore.savePresidentImage(optimizedDataUrl);
-      } else {
-        localStorage.setItem('cic_president_image', optimizedDataUrl);
       }
 
       // Update preview
@@ -4766,8 +4740,6 @@ window.saveAdminPresidentPhotoFromUrl = function () {
 
   if (typeof DataStore !== 'undefined' && DataStore.savePresidentImage) {
     DataStore.savePresidentImage(url);
-  } else {
-    localStorage.setItem('cic_president_image', url);
   }
 
   const preview = document.getElementById('adminPresidentLivePreview');
@@ -4789,8 +4761,6 @@ window.resetPresidentImageToDefault = function () {
   const defaultImg = 'images/president.jpg?v=2.0';
   if (typeof DataStore !== 'undefined' && DataStore.savePresidentImage) {
     DataStore.savePresidentImage(defaultImg);
-  } else {
-    localStorage.setItem('cic_president_image', defaultImg);
   }
   const preview = document.getElementById('adminPresidentLivePreview');
   const urlInput = document.getElementById('adminPresidentUrlInput');

@@ -223,136 +223,71 @@ const DEFAULT_GALLERY = [];
 const DEFAULT_PAYMENTS = [];
 
 /**
- * DataStore module wrapping LocalStorage
+ * DataStore module — Direct Cloud Database & In-Memory Store
+ * Eliminates persistent changes in localStorage so all updates persist strictly in Supabase Cloud.
  */
 const DataStore = {
-  init() {
-    if (!localStorage.getItem(STORAGE_KEYS.CONFIG)) {
-      localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(DEFAULT_CONFIG));
-    } else {
-      try {
-        const curCfg = JSON.parse(localStorage.getItem(STORAGE_KEYS.CONFIG));
-        if (curCfg && (!curCfg.paystackPublicKey || curCfg.paystackPublicKey.startsWith('pk_test_'))) {
-          curCfg.paystackPublicKey = DEFAULT_CONFIG.paystackPublicKey;
-          curCfg.gatewayMode = 'Live Mode';
-          localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(curCfg));
-        }
-      } catch (_) {}
-    }
-    if (!localStorage.getItem('haa_categories_initialized_v1')) {
-      if (localStorage.getItem(STORAGE_KEYS.CATEGORIES) === null) {
-        localStorage.setItem(STORAGE_KEYS.CATEGORIES, JSON.stringify(DEFAULT_CATEGORIES));
-      }
-      localStorage.setItem('haa_categories_initialized_v1', 'true');
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.LEADERSHIP)) {
-      localStorage.setItem(STORAGE_KEYS.LEADERSHIP, JSON.stringify(DEFAULT_LEADERSHIP));
-    }
-    const storedMembers = this.get(STORAGE_KEYS.MEMBERS);
-    if (!storedMembers || !Array.isArray(storedMembers)) {
-      localStorage.setItem(STORAGE_KEYS.MEMBERS, JSON.stringify([]));
-    } else {
-      const demoMemberIds = [
-        'mem-1995-001', 'mem-1995-002', 'mem-1995-003', 'mem-1995-004',
-        'mem-1995-005', 'mem-1995-006', 'mem-1995-007', 'mem-1995-008',
-        'mem-1995-009', 'mem-1995-010', 'mem-1995-011', 'mem-1995-012'
-      ];
-      const cleanedMembers = storedMembers.filter(m => !demoMemberIds.includes(m.id));
-      if (cleanedMembers.length !== storedMembers.length) {
-        this.saveMembers(cleanedMembers);
-      }
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.EVENTS)) {
-      localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(DEFAULT_EVENTS));
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.PROJECTS)) {
-      localStorage.setItem(STORAGE_KEYS.PROJECTS, JSON.stringify(DEFAULT_PROJECTS));
-    }
-    const storedNews = this.get(STORAGE_KEYS.NEWS);
-    if (!storedNews) {
-      localStorage.setItem(STORAGE_KEYS.NEWS, JSON.stringify(DEFAULT_NEWS));
-    } else {
-      const legacyNewsIds = ['news-01', 'news-02', 'news-03', 'news-04'];
-      const cleanedNews = storedNews.filter(n => !legacyNewsIds.includes(n.id));
-      if (cleanedNews.length !== storedNews.length) {
-        this.saveNews(cleanedNews);
-      }
-    }
-    const storedGallery = this.get(STORAGE_KEYS.GALLERY);
-    if (!storedGallery) {
-      localStorage.setItem(STORAGE_KEYS.GALLERY, JSON.stringify(DEFAULT_GALLERY));
-    } else {
-      const legacyGalIds = ['gal-01', 'gal-02', 'gal-03', 'gal-04', 'gal-05', 'gal-06'];
-      const cleanedGal = storedGallery.filter(g => !legacyGalIds.includes(g.id));
-      if (cleanedGal.length !== storedGallery.length) {
-        this.saveGallery(cleanedGal);
-      }
-    }
-    const storedPayments = this.get(STORAGE_KEYS.PAYMENTS);
-    if (!storedPayments || !Array.isArray(storedPayments)) {
-      localStorage.setItem(STORAGE_KEYS.PAYMENTS, JSON.stringify([]));
-    } else {
-      const demoRefs = [
-        'HAA-2026-89104', 'HAA-2026-77312', 'HAA-2026-65481', 'HAA-2026-54129', 'HAA-2026-43901', 'HAA-2026-32098',
-        'HAA-2026-97395', 'HAA-2026-92810', 'HAA-2026-84192', 'HAA-2026-78129', 'HAA-2026-71048', 'HAA-2026-67902',
-        'HAA-2026-61405', 'HAA-2026-58291', 'HAA-2026-52109', 'HAA-2026-48902', 'HAA-2026-41289', 'HAA-2026-38472',
-        'HAA-2026-31904'
-      ];
-      const cleanedPayments = storedPayments.filter(p => p && p.reference && !demoRefs.includes(p.reference));
-      if (cleanedPayments.length !== storedPayments.length) {
-        this.savePayments(cleanedPayments);
-      }
-    }
-    // Purge any legacy unhashed credentials from browser storage
-    try {
-      localStorage.removeItem('haa_admin_pin_v1');
-      localStorage.removeItem('haa_admin_email_v1');
-    } catch (e) {}
+  _memory: null,
 
-    // Initialize one-way SHA-256 hashes if not configured
-    if (!localStorage.getItem(STORAGE_KEYS.ADMIN_PIN_HASH)) {
-      localStorage.setItem(STORAGE_KEYS.ADMIN_PIN_HASH, '4ba040cac3a5efc4765e886a736b40fde0369c74ff9957af668028509e1906e2');
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.ADMIN_EMAIL_HASH)) {
-      localStorage.setItem(STORAGE_KEYS.ADMIN_EMAIL_HASH, '8e8eee8da5377c187cb832575e06f62ba3f324ce99ae9a15a99a31a24167af73');
-    }
-    if (!localStorage.getItem(STORAGE_KEYS.MESSAGES)) {
-      localStorage.setItem(STORAGE_KEYS.MESSAGES, JSON.stringify([]));
-    }
+  init() {
+    // 1. Purge all legacy stored application data from localStorage so NO changes persist in localhost storage
+    try {
+      if (typeof localStorage !== 'undefined') {
+        const keysToPurge = [
+          STORAGE_KEYS.CONFIG,
+          STORAGE_KEYS.CATEGORIES,
+          STORAGE_KEYS.LEADERSHIP,
+          STORAGE_KEYS.MEMBERS,
+          STORAGE_KEYS.EVENTS,
+          STORAGE_KEYS.PROJECTS,
+          STORAGE_KEYS.NEWS,
+          STORAGE_KEYS.GALLERY,
+          STORAGE_KEYS.PAYMENTS,
+          STORAGE_KEYS.MESSAGES,
+          'haa_categories_initialized_v1',
+          'haa_categories_initialized_v2',
+          'haa_categories_pulse',
+          'haa_payment_pulse',
+          'haa_sync_pulse',
+          'haa_news_pulse',
+          'haa_gallery_pulse',
+          'cic_president_image'
+        ];
+        keysToPurge.forEach(k => {
+          try { localStorage.removeItem(k); } catch (_) {}
+        });
+      }
+    } catch (_) {}
+
+    // 2. Initialize in-memory runtime store with clean default structures
+    this._memory = {
+      [STORAGE_KEYS.CONFIG]: { ...DEFAULT_CONFIG },
+      [STORAGE_KEYS.CATEGORIES]: JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)),
+      [STORAGE_KEYS.LEADERSHIP]: [...DEFAULT_LEADERSHIP],
+      [STORAGE_KEYS.MEMBERS]: [],
+      [STORAGE_KEYS.EVENTS]: JSON.parse(JSON.stringify(DEFAULT_EVENTS)),
+      [STORAGE_KEYS.PROJECTS]: JSON.parse(JSON.stringify(DEFAULT_PROJECTS)),
+      [STORAGE_KEYS.NEWS]: JSON.parse(JSON.stringify(DEFAULT_NEWS)),
+      [STORAGE_KEYS.GALLERY]: JSON.parse(JSON.stringify(DEFAULT_GALLERY)),
+      [STORAGE_KEYS.PAYMENTS]: [],
+      [STORAGE_KEYS.MESSAGES]: []
+    };
   },
 
   get(key) {
-    try {
-      const data = localStorage.getItem(key);
-      return data ? JSON.parse(data) : null;
-    } catch (e) {
-      console.error('Error reading localStorage key', key, e);
-      return null;
+    if (!this._memory) this.init();
+    if (this._memory && this._memory[key] !== undefined) {
+      return this._memory[key];
     }
+    return null;
   },
 
   set(key, value) {
-    try {
-      localStorage.setItem(key, JSON.stringify(value));
-      try { localStorage.setItem('haa_sync_pulse', Date.now().toString()); } catch (_) {}
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('datastore:updated', { detail: { key, value } }));
-      }
-    } catch (e) {
-      console.error('Error writing localStorage key', key, e);
-      if (e && (e.name === 'QuotaExceededError' || e.code === 22 || e.code === 1014 || String(e).includes('quota'))) {
-        console.warn('LocalStorage quota approached. Purging stale items and retrying...');
-        try {
-          localStorage.removeItem('haa_messages_v1');
-          localStorage.setItem(key, JSON.stringify(value));
-          try { localStorage.setItem('haa_sync_pulse', Date.now().toString()); } catch (_) {}
-          if (typeof window !== 'undefined') {
-            window.dispatchEvent(new CustomEvent('datastore:updated', { detail: { key, value } }));
-          }
-        } catch (retryErr) {
-          console.error('Could not save after cleanup:', retryErr);
-        }
-      }
+    if (!this._memory) this.init();
+    this._memory[key] = value;
+    // Dispatch in-memory reactive event (NO localStorage writing)
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('datastore:updated', { detail: { key, value } }));
     }
   },
 
@@ -378,7 +313,7 @@ const DataStore = {
       window.dispatchEvent(new CustomEvent('datastore:config_updated', { detail: cfg }));
       if (syncToCloud && window.ApiClient && window.ApiClient.Config && typeof window.ApiClient.Config.update === 'function') {
         window.ApiClient.Config.update(cfg).catch(err => {
-          console.warn('[DataStore] Background config sync note:', err.message || err);
+          console.warn('[DataStore] Supabase config sync note:', err.message || err);
         });
       }
     }
@@ -386,21 +321,13 @@ const DataStore = {
 
   getPresidentImage() {
     const config = this.getConfig();
-    return (config && config.presidentImage)
-      || (typeof localStorage !== 'undefined' ? localStorage.getItem('cic_president_image') : null)
-      || 'images/president.jpg?v=2.0';
+    return (config && config.presidentImage) || 'images/president.jpg?v=2.0';
   },
 
   savePresidentImage(imageUrl) {
     const config = this.getConfig();
     config.presidentImage = imageUrl;
     this.saveConfig(config, true);
-    try {
-      if (typeof localStorage !== 'undefined') {
-        localStorage.setItem('cic_president_image', imageUrl);
-        localStorage.setItem('haa_payment_pulse', Date.now().toString());
-      }
-    } catch (_) {}
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('datastore:president_image_updated', { detail: imageUrl }));
     }
@@ -410,19 +337,14 @@ const DataStore = {
   getCategories() {
     let cats = this.get(STORAGE_KEYS.CATEGORIES);
     const REMOVED_CATEGORY_IDS = ['annual_dues', 'development_levy', 'event_registration', 'reunion_fee', 'special_levy'];
-    const initialized = (typeof localStorage !== 'undefined') ? localStorage.getItem('haa_categories_initialized_v2') : null;
-
-    if (!initialized || cats === null || cats === undefined || !Array.isArray(cats) || cats.length === 0) {
+    if (!cats || !Array.isArray(cats) || cats.length === 0) {
       cats = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
-      this.saveCategories(cats, false);
-      try { localStorage.setItem('haa_categories_initialized_v2', 'true'); } catch (_) {}
+      this.set(STORAGE_KEYS.CATEGORIES, cats);
     } else {
-      // Purge removed categories from existing browser cache
       const filtered = cats.filter(c => !REMOVED_CATEGORY_IDS.includes(c.id));
       if (filtered.length !== cats.length) {
         cats = filtered;
-        this.saveCategories(cats, false);
-        try { localStorage.setItem('haa_categories_pulse', Date.now().toString()); } catch (_) {}
+        this.set(STORAGE_KEYS.CATEGORIES, cats);
       }
     }
     return cats;
@@ -435,18 +357,16 @@ const DataStore = {
   resetCategories() {
     const cats = this.getDefaultCategories();
     this.saveCategories(cats, true);
-    try { localStorage.setItem('haa_categories_initialized_v2', 'true'); } catch (_) {}
     return cats;
   },
 
   saveCategories(cats, syncToCloud = true) {
     this.set(STORAGE_KEYS.CATEGORIES, cats);
-    try { localStorage.setItem('haa_categories_pulse', Date.now().toString()); } catch (_) {}
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('datastore:categories_updated', { detail: cats }));
       if (syncToCloud && window.ApiClient && window.ApiClient.Categories && typeof window.ApiClient.Categories.syncAll === 'function') {
         window.ApiClient.Categories.syncAll(cats).catch(err => {
-          console.warn('[DataStore] Background categories sync note:', err.message || err);
+          console.warn('[DataStore] Supabase categories sync note:', err.message || err);
         });
       }
     }
@@ -463,8 +383,6 @@ const DataStore = {
 
   resetPayments() {
     this.set(STORAGE_KEYS.PAYMENTS, []);
-    try { localStorage.setItem('haa_payment_pulse', Date.now().toString()); } catch (_) {}
-    try { localStorage.setItem('haa_sync_pulse', Date.now().toString()); } catch (_) {}
     return [];
   },
 
@@ -473,10 +391,6 @@ const DataStore = {
     this.set(STORAGE_KEYS.MESSAGES, []);
     this.set(STORAGE_KEYS.CONFIG, JSON.parse(JSON.stringify(DEFAULT_CONFIG)));
     this.set(STORAGE_KEYS.CATEGORIES, JSON.parse(JSON.stringify(DEFAULT_CATEGORIES)));
-    try { localStorage.setItem('haa_categories_initialized_v1', 'true'); } catch (_) {}
-    try { localStorage.setItem('haa_payment_pulse', Date.now().toString()); } catch (_) {}
-    try { localStorage.setItem('haa_categories_pulse', Date.now().toString()); } catch (_) {}
-    try { localStorage.setItem('haa_sync_pulse', Date.now().toString()); } catch (_) {}
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('datastore:system_reset'));
     }
@@ -487,38 +401,40 @@ const DataStore = {
     const payments = this.getPayments();
     payments.unshift(payment);
     this.set(STORAGE_KEYS.PAYMENTS, payments);
-    try { localStorage.setItem('haa_payment_pulse', Date.now().toString()); } catch (_) {}
 
-    // Synchronize directly with Supabase payments table for global audit ledger
-    if (typeof window !== 'undefined' && window.supabaseClient && typeof window.supabaseClient.from === 'function') {
-      try {
-        const payload = {
-          reference: payment.reference,
-          receipt_number: payment.receiptNumber || payment.reference,
-          payer_name: payment.name || payment.payer_name || 'Alumnus Member',
-          payer_email: payment.email || payment.payer_email || '',
-          payer_phone: (payment.phone || payment.payer_phone || '08000000000').trim() || '08000000000',
-          payer_class_year: payment.classYear || payment.payer_class_year || 'Class of 1995',
-          payment_type: payment.paymentType || payment.payment_type || 'General Contribution',
-          selected_months: Array.isArray(payment.selectedMonths) ? payment.selectedMonths : [],
-          amount: Number(payment.amount || 0),
-          gateway: payment.gateway || 'Paystack',
-          channel: payment.channel || 'Debit Card',
-          status: payment.status || 'Successful',
-          item_description: payment.itemDescription || payment.item_description || '',
-          paid_at: payment.date ? new Date(payment.date.replace(' ', 'T')).toISOString() : new Date().toISOString()
-        };
-        window.supabaseClient.from('payments').insert([payload]).then(({ data, error }) => {
-          if (error) {
-            console.warn('[DataStore] Supabase payment insert note:', error.message);
-          } else {
-            console.log('[DataStore] Payment saved to Supabase payments table:', payload.reference);
-          }
-        }).catch(err => {
-          console.warn('[DataStore] Supabase payment sync error:', err.message);
-        });
-      } catch (sbErr) {
-        console.warn('[DataStore] Supabase payment sync dispatch error:', sbErr);
+    // Synchronize directly with Supabase payments cloud table
+    if (typeof window !== 'undefined') {
+      const sb = (typeof window.getSupabaseClient === 'function') ? window.getSupabaseClient() : window.supabaseClient;
+      if (sb && typeof sb.from === 'function') {
+        try {
+          const payload = {
+            reference: payment.reference,
+            receipt_number: payment.receiptNumber || payment.reference,
+            payer_name: payment.name || payment.payer_name || 'Alumnus Member',
+            payer_email: payment.email || payment.payer_email || '',
+            payer_phone: (payment.phone || payment.payer_phone || '08000000000').trim() || '08000000000',
+            payer_class_year: payment.classYear || payment.payer_class_year || 'Class of 1995',
+            payment_type: payment.paymentType || payment.payment_type || 'General Contribution',
+            selected_months: Array.isArray(payment.selectedMonths) ? payment.selectedMonths : [],
+            amount: Number(payment.amount || 0),
+            gateway: payment.gateway || 'Paystack',
+            channel: payment.channel || 'Debit Card',
+            status: payment.status || 'Successful',
+            item_description: payment.itemDescription || payment.item_description || '',
+            paid_at: payment.date ? new Date(payment.date.replace(' ', 'T')).toISOString() : new Date().toISOString()
+          };
+          sb.from('payments').insert([payload]).then(({ data, error }) => {
+            if (error) {
+              console.warn('[DataStore] Supabase payment insert note:', error.message);
+            } else {
+              console.log('[DataStore] Payment saved directly to Supabase payments table:', payload.reference);
+            }
+          }).catch(err => {
+            console.warn('[DataStore] Supabase payment sync error:', err.message);
+          });
+        } catch (sbErr) {
+          console.warn('[DataStore] Supabase payment insert exception:', sbErr.message);
+        }
       }
     }
 
@@ -656,9 +572,6 @@ const DataStore = {
 
   saveNews(newsList) {
     this.set(STORAGE_KEYS.NEWS, newsList);
-    try {
-      localStorage.setItem('haa_news_pulse', Date.now().toString());
-    } catch (_) {}
   },
 
   addNews(item) {
@@ -699,9 +612,6 @@ const DataStore = {
 
   saveGallery(gal) {
     this.set(STORAGE_KEYS.GALLERY, gal);
-    try {
-      localStorage.setItem('haa_gallery_pulse', Date.now().toString());
-    } catch (_) {}
   },
 
   addGalleryItem(item) {
@@ -1029,7 +939,7 @@ const DataStore = {
     this.saveNews([]);
     this.saveGallery([]);
     this.saveCategories(DEFAULT_CATEGORIES);
-    localStorage.setItem(STORAGE_KEYS.CONFIG, JSON.stringify(DEFAULT_CONFIG));
+    this.saveConfig(DEFAULT_CONFIG);
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('datastore:updated', { detail: { key: 'ALL' } }));
     }

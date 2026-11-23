@@ -1287,15 +1287,10 @@ function recordConfirmedPayment(forcedRef = null, gatewayTrxRef = null, gatewayN
     itemDescription: itemDesc
   };
 
-  // 1. Save to Unified Financial Ledger in DataStore (also syncs with Supabase payments table)
+  // 1. Save to Unified Financial Ledger in DataStore (also syncs directly with Supabase payments table)
   DataStore.addPayment(paymentRecord);
 
-  // 2. Pulse localStorage for real-time live synchronization with open Admin Portal tabs
-  try {
-    localStorage.setItem('haa_payment_pulse', Date.now().toString());
-  } catch (_) {}
-
-  // 3. Keep Members Directory synchronized: Mark payer as Active dues payer
+  // 2. Keep Members Directory synchronized: Mark payer as Active dues payer
   try {
     const members = DataStore.getMembers() || [];
     const cleanEmail = (paymentRecord.email || '').toLowerCase().trim();
@@ -2040,7 +2035,7 @@ function syncFrontendData(key) {
 function syncPresidentImages() {
   const imgSrc = (typeof DataStore !== 'undefined' && DataStore.getPresidentImage)
     ? DataStore.getPresidentImage()
-    : (localStorage.getItem('cic_president_image') || 'images/president.jpg?v=2.0');
+    : 'images/president.jpg?v=2.0';
 
   document.querySelectorAll('.president-portrait-img').forEach(img => {
     if (img && img.src !== imgSrc) {
