@@ -167,15 +167,15 @@
               <div class="form-grid-2">
                 <div class="form-group">
                   <label class="form-label" for="payerFullName">Full Name <span class="req">*</span></label>
-                  <input type="text" id="payerFullName" class="form-control" placeholder="e.g. Dr. Michael Adebayo"
-                    required>
+                  <input type="text" id="payerFullName" class="form-control" placeholder="Enter your full name"
+                    required autocomplete="name">
                   <div class="form-hint">Your name as it will appear on your official receipt</div>
                 </div>
 
                 <div class="form-group">
                   <label class="form-label" for="payerPhone">Phone Number <span class="req">*</span></label>
-                  <input type="tel" id="payerPhone" class="form-control" placeholder="e.g. 08031234567" required
-                    value="08023456789">
+                  <input type="tel" id="payerPhone" class="form-control" placeholder="e.g. 08012345678" required
+                    autocomplete="tel">
                   <div class="form-hint">For payment confirmation &amp; SMS notifications</div>
                 </div>
               </div>
@@ -183,16 +183,15 @@
               <div class="form-grid-2">
                 <div class="form-group">
                   <label class="form-label" for="payerEmail">Email Address <span class="req">*</span></label>
-                  <input type="email" id="payerEmail" class="form-control" placeholder="e.g. david.okon@example.com"
-                    required value="david.okon@example.com">
+                  <input type="email" id="payerEmail" class="form-control" placeholder="e.g. yourname@example.com"
+                    required autocomplete="email">
                   <div class="form-hint">Digital receipt will be delivered to this email</div>
                 </div>
 
                 <div class="form-group">
                   <label class="form-label" for="payerClassYear">Graduation / Class Year <span
                       style="color: var(--slate-400);">(Optional)</span></label>
-                  <input type="text" id="payerClassYear" class="form-control" placeholder="e.g. Class of 1995"
-                    value="Class of 1995">
+                  <input type="text" id="payerClassYear" class="form-control" placeholder="e.g. Class of 1995">
                   <div class="form-hint">Helps with class set recognition and reporting</div>
                 </div>
               </div>
@@ -369,7 +368,7 @@
                 </div>
                 <div class="summary-row">
                   <span class="label">Phone / Email</span>
-                  <span class="value" id="summaryContact">08023456789 &bull; david.okon@example.com</span>
+                  <span class="value" id="summaryContact">&mdash;</span>
                 </div>
                 <div class="summary-row">
                   <span class="label">Payment Category</span>

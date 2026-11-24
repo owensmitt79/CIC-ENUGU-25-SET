@@ -1301,6 +1301,7 @@ function renderSummaryCard() {
   const nameEl = document.getElementById('summaryName');
   const phoneEl = document.getElementById('summaryPhone');
   const emailEl = document.getElementById('summaryEmail');
+  const contactEl = document.getElementById('summaryContact');
   const catEl = document.getElementById('summaryCategory');
   const descEl = document.getElementById('summaryDescription');
   const totalEl = document.getElementById('summaryTotal');
@@ -1308,6 +1309,10 @@ function renderSummaryCard() {
   if (nameEl) nameEl.textContent = paymentState.fullName + (paymentState.classYear ? ` (${paymentState.classYear})` : '');
   if (phoneEl) phoneEl.textContent = paymentState.phone;
   if (emailEl) emailEl.textContent = paymentState.email;
+  if (contactEl) {
+    const contactParts = [paymentState.phone, paymentState.email].filter(Boolean);
+    contactEl.textContent = contactParts.join(' • ') || '—';
+  }
   if (catEl) catEl.textContent = paymentState.categoryName;
   if (descEl) descEl.textContent = paymentState.itemDescription;
   if (totalEl) totalEl.textContent = `₦${paymentState.totalAmount.toLocaleString()}`;
