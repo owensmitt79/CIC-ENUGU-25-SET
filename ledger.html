@@ -287,9 +287,11 @@
     .table-responsive {
       width: 100%;
       overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
     }
     .public-ledger-table {
       width: 100%;
+      min-width: 760px;
       border-collapse: collapse;
       text-align: left;
     }
@@ -454,6 +456,7 @@
       .ledger-toolbar-row {
         flex-direction: column;
         align-items: stretch;
+        gap: 0.75rem;
       }
       .ledger-filters-wrap {
         width: 100%;
@@ -461,6 +464,26 @@
       }
       .ledger-select {
         flex: 1;
+      }
+      .ledger-kpi-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.85rem;
+      }
+    }
+    @media (max-width: 480px) {
+      .ledger-kpi-grid {
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+      }
+      .ledger-hero {
+        padding: 3.25rem 0 2rem 0;
+      }
+      .ledger-filters-wrap {
+        flex-direction: column;
+        gap: 0.5rem;
+      }
+      .ledger-select {
+        width: 100%;
       }
     }
   </style>
@@ -491,26 +514,35 @@
             <ul class="dropdown-menu">
               <li><a href="leadership.html" class="dropdown-link">Executive Council</a></li>
               <li><a href="members.html" class="dropdown-link">Members</a></li>
-            </ul>
+        </ul>
           </li>
           <li><a href="projects.html" class="nav-link">Projects</a></li>
           <li><a href="ledger.html" class="nav-link active">Contributions Ledger</a></li>
           <li><a href="gallery.html" class="nav-link">Gallery</a></li>
           <li><a href="contact.html" class="nav-link">Contact</a></li>
           <li><a href="verify.html" class="nav-link">Verify Payment</a></li>
+                  <li class="mobile-nav-cta">
+            <a href="payment.html" class="btn btn-primary btn-block">
+              <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
+              Pay Dues &amp; Remittances
+            </a>
+          </li>
         </ul>
 
         <div class="nav-actions">
           <a href="payment.html" class="btn btn-primary btn-sm" style="display: inline-flex; align-items: center; gap: 0.35rem;">
             Pay Dues
           </a>
-          <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle navigation">
-            &#9776;
+          <button class="mobile-toggle" id="mobileToggle" aria-label="Toggle navigation menu" aria-expanded="false">
+            <span class="hamburger-box">
+              <span class="hamburger-inner"></span>
+            </span>
           </button>
         </div>
       </nav>
     </div>
   </header>
+  <div class="nav-backdrop" id="navBackdrop"></div>
 
   <!-- ==========================================================================
        HERO BANNER

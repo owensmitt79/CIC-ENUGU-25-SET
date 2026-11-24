@@ -4,14 +4,20 @@
  * interactive project support, event registrations, and public verification lookup.
  */
 
-// Automatically clean URL if opened as /index.html in browser address bar
+// Automatically clean URL if opened as /index.html in browser address bar (HTTP/HTTPS only)
 (function cleanIndexHtmlUrl() {
-  if (typeof window !== 'undefined' && window.location && window.history && window.history.replaceState) {
-    const pathname = window.location.pathname;
-    if (pathname.endsWith('/index.html')) {
-      const cleanPath = pathname.replace(/\/index\.html$/, '/') + window.location.search + window.location.hash;
-      window.history.replaceState(null, '', cleanPath);
+  try {
+    if (typeof window !== 'undefined' && window.location && window.history && window.history.replaceState) {
+      if (window.location.protocol === 'http:' || window.location.protocol === 'https:') {
+        const pathname = window.location.pathname;
+        if (pathname.endsWith('/index.html')) {
+          const cleanPath = pathname.replace(/\/index\.html$/, '/') + window.location.search + window.location.hash;
+          window.history.replaceState(null, '', cleanPath);
+        }
+      }
     }
+  } catch (e) {
+    // Non-critical; ignore security sandbox restrictions
   }
 })();
 
@@ -35,6 +41,11 @@ const paymentState = {
   channel: 'card', // 'card' | 'transfer' | 'ussd'
   completedPayment: null
 };
+
+const MONTHS_LIST = [
+  'January', 'February', 'March', 'April', 'May', 'June',
+  'July', 'August', 'September', 'October', 'November', 'December'
+];
 
 // SVG Crest Definition for high visual fidelity - White and Blue
 const ALUMNI_CREST_SVG = `
@@ -96,7 +107,9 @@ function generateReceiptQRCodeSVG(text) {
 /**
  * Initialize DOM Elements and Event Listeners
  */
-document.addEventListener('DOMContentLoaded', () => {
+function initPortalApp() {
+  if (window._portalAppInitialized) return;
+  window._portalAppInitialized = true;
   // Render Brand Crests
   document.querySelectorAll('.brand-crest-slot').forEach(el => {
     el.innerHTML = ALUMNI_CREST_SVG;
@@ -116,16 +129,77 @@ document.addEventListener('DOMContentLoaded', () => {
   // Initialize Payment Stepper
   initPaymentFlow();
 
-  // Mobile Navigation
+  // Enhanced Accessible Mobile Navigation
+  const siteHeader = document.querySelector('.site-header');
   const mobileToggle = document.getElementById('mobileToggle');
   const navLinks = document.getElementById('navLinks');
+  const navBackdrop = document.getElementById('navBackdrop');
+
+  function updateHeaderHeightVar() {
+    if (siteHeader) {
+      const h = siteHeader.offsetHeight;
+      document.documentElement.style.setProperty('--site-header-h', `${h}px`);
+    }
+  }
+  updateHeaderHeightVar();
+  window.addEventListener('resize', updateHeaderHeightVar, { passive: true });
+
+  function closeMobileNav() {
+    if (navLinks && navLinks.classList.contains('mobile-active')) {
+      navLinks.classList.remove('mobile-active');
+      if (mobileToggle) {
+        mobileToggle.classList.remove('is-active');
+        mobileToggle.setAttribute('aria-expanded', 'false');
+      }
+      if (navBackdrop) {
+        navBackdrop.classList.remove('active');
+      }
+      document.body.classList.remove('nav-open');
+    }
+  }
+
+  function openMobileNav() {
+    if (navLinks) {
+      updateHeaderHeightVar();
+      navLinks.classList.add('mobile-active');
+      if (mobileToggle) {
+        mobileToggle.classList.add('is-active');
+        mobileToggle.setAttribute('aria-expanded', 'true');
+      }
+      if (navBackdrop) {
+        navBackdrop.classList.add('active');
+      }
+      document.body.classList.add('nav-open');
+    }
+  }
+
   if (mobileToggle && navLinks) {
-    mobileToggle.addEventListener('click', () => {
-      navLinks.classList.toggle('mobile-active');
+    mobileToggle.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const isOpen = navLinks.classList.contains('mobile-active');
+      if (isOpen) {
+        closeMobileNav();
+      } else {
+        openMobileNav();
+      }
     });
-    // Close on link click
+
+    if (navBackdrop) {
+      navBackdrop.addEventListener('click', closeMobileNav);
+    }
+
+    // Auto-close on link click
     navLinks.querySelectorAll('a').forEach(a => {
-      a.addEventListener('click', () => navLinks.classList.remove('mobile-active'));
+      a.addEventListener('click', () => {
+        closeMobileNav();
+      });
+    });
+
+    // Close on Escape key
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closeMobileNav();
+      }
     });
   }
 
@@ -217,7 +291,9 @@ document.addEventListener('DOMContentLoaded', () => {
       paymentState.gateway = card.dataset.gateway;
     });
   });
-});
+}
+
+
 
 /**
  * Render Leadership Executive Directory
@@ -767,10 +843,7 @@ window.closeGenericModal = function() {
 // PAYMENT WORKFLOW CONTROLLER (CORE REQUIREMENT)
 // ==========================================================================
 
-const MONTHS_LIST = [
-  'January', 'February', 'March', 'April', 'May', 'June',
-  'July', 'August', 'September', 'October', 'November', 'December'
-];
+
 
 function initPaymentFlow() {
   renderCategoryCards();
@@ -2216,5 +2289,9 @@ function createWelcomeModalElement() {
 window.showWelcomeModal = showWelcomeModal;
 window.closeWelcomeModal = closeWelcomeModal;
 
-
-
+// Portal App Bootstrap
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initPortalApp);
+} else {
+  initPortalApp();
+}
