@@ -27,7 +27,7 @@ const paymentState = {
   fullName: '',
   phone: '',
   email: '',
-  classYear: '',
+  classYear: 'Class of 1995',
   categoryId: 'monthly_dues',
   categoryName: 'Monthly Dues',
   categoryType: 'monthly',
@@ -898,6 +898,33 @@ function initPaymentFlow() {
   // Handle return redirect from Paystack Hosted Checkout
   handlePaystackReturnCallback();
 
+  // Realtime synchronization of Step 1 personal information
+  const nameInputEl = document.getElementById('payerFullName');
+  const phoneInputEl = document.getElementById('payerPhone');
+  const emailInputEl = document.getElementById('payerEmail');
+  const classYearInputEl = document.getElementById('payerClassYear');
+
+  ['input', 'change', 'blur'].forEach(evt => {
+    if (nameInputEl) {
+      nameInputEl.addEventListener(evt, () => {
+        paymentState.fullName = nameInputEl.value.trim();
+      });
+    }
+    if (phoneInputEl) {
+      phoneInputEl.addEventListener(evt, () => {
+        paymentState.phone = phoneInputEl.value.trim();
+      });
+    }
+    if (emailInputEl) {
+      emailInputEl.addEventListener(evt, () => {
+        paymentState.email = emailInputEl.value.trim();
+      });
+    }
+  });
+  if (classYearInputEl) {
+    paymentState.classYear = classYearInputEl.value.trim() || 'Class of 1995';
+  }
+
   // Next / Prev step buttons
   const btnToStep2 = document.getElementById('btnToStep2');
   const btnBackTo1 = document.getElementById('btnBackTo1');
@@ -910,10 +937,10 @@ function initPaymentFlow() {
   if (btnToStep2) {
     btnToStep2.addEventListener('click', () => {
       // Validate Step 1
-      const fullName = document.getElementById('payerFullName').value.trim();
-      const phone = document.getElementById('payerPhone').value.trim();
-      const email = document.getElementById('payerEmail').value.trim();
-      const classYear = document.getElementById('payerClassYear').value.trim();
+      const fullName = (document.getElementById('payerFullName')?.value || paymentState.fullName || '').trim();
+      const phone = (document.getElementById('payerPhone')?.value || paymentState.phone || '').trim();
+      const email = (document.getElementById('payerEmail')?.value || paymentState.email || '').trim();
+      const classYear = (document.getElementById('payerClassYear')?.value || paymentState.classYear || 'Class of 1995').trim();
 
       if (!fullName || !phone || !email) {
         alert('Please provide your Full Name, Phone Number, and Email Address to proceed.');
@@ -923,7 +950,7 @@ function initPaymentFlow() {
       paymentState.fullName = fullName;
       paymentState.phone = phone;
       paymentState.email = email;
-      paymentState.classYear = classYear;
+      paymentState.classYear = classYear || 'Class of 1995';
 
       jumpToPaymentStep(2);
     });
@@ -994,6 +1021,10 @@ function initPaymentFlow() {
 
 function jumpToPaymentStep(stepNumber) {
   paymentState.step = stepNumber;
+
+  if (stepNumber === 4 && typeof renderSummaryCard === 'function') {
+    renderSummaryCard();
+  }
 
   // Update indicators
   for (let i = 1; i <= 4; i++) {
@@ -1298,6 +1329,17 @@ function recalculateTotal() {
  * Render Step 4 Summary Review
  */
 function renderSummaryCard() {
+  const nameInput = document.getElementById('payerFullName');
+  const phoneInput = document.getElementById('payerPhone');
+  const emailInput = document.getElementById('payerEmail');
+  const classYearInput = document.getElementById('payerClassYear');
+
+  if (nameInput && nameInput.value.trim()) paymentState.fullName = nameInput.value.trim();
+  if (phoneInput && phoneInput.value.trim()) paymentState.phone = phoneInput.value.trim();
+  if (emailInput && emailInput.value.trim()) paymentState.email = emailInput.value.trim();
+  if (classYearInput && classYearInput.value.trim()) paymentState.classYear = classYearInput.value.trim();
+  if (!paymentState.classYear) paymentState.classYear = 'Class of 1995';
+
   const nameEl = document.getElementById('summaryName');
   const phoneEl = document.getElementById('summaryPhone');
   const emailEl = document.getElementById('summaryEmail');
@@ -1306,13 +1348,21 @@ function renderSummaryCard() {
   const descEl = document.getElementById('summaryDescription');
   const totalEl = document.getElementById('summaryTotal');
 
-  if (nameEl) nameEl.textContent = paymentState.fullName + (paymentState.classYear ? ` (${paymentState.classYear})` : '');
-  if (phoneEl) phoneEl.textContent = paymentState.phone;
-  if (emailEl) emailEl.textContent = paymentState.email;
+  const cleanName = paymentState.fullName || (nameInput ? nameInput.value.trim() : '') || 'CIC Alumnus';
+  const cleanClass = paymentState.classYear || 'Class of 1995';
+  if (nameEl) nameEl.textContent = `${cleanName} (${cleanClass})`;
+
+  const cleanPhone = paymentState.phone || (phoneInput ? phoneInput.value.trim() : '');
+  const cleanEmail = paymentState.email || (emailInput ? emailInput.value.trim() : '');
+
+  if (phoneEl) phoneEl.textContent = cleanPhone || '—';
+  if (emailEl) emailEl.textContent = cleanEmail || '—';
+
   if (contactEl) {
-    const contactParts = [paymentState.phone, paymentState.email].filter(Boolean);
-    contactEl.textContent = contactParts.join(' • ') || '—';
+    const contactParts = [cleanPhone, cleanEmail].filter(Boolean);
+    contactEl.textContent = contactParts.length > 0 ? contactParts.join(' • ') : '—';
   }
+
   if (catEl) catEl.textContent = paymentState.categoryName;
   if (descEl) descEl.textContent = paymentState.itemDescription;
   if (totalEl) totalEl.textContent = `₦${paymentState.totalAmount.toLocaleString()}`;
@@ -1695,6 +1745,7 @@ window.resetPaymentForm = function () {
   paymentState.completedPayment = null;
   paymentState.targetProjectId = null;
   paymentState.selectedMonths = [];
+  paymentState.classYear = 'Class of 1995';
   if (typeof jumpToPaymentStep === 'function') {
     jumpToPaymentStep(1);
   }
@@ -1704,6 +1755,8 @@ window.resetPaymentForm = function () {
   if (phoneEl) phoneEl.value = '';
   const emailEl = document.getElementById('payerEmail');
   if (emailEl) emailEl.value = '';
+  const classEl = document.getElementById('payerClassYear');
+  if (classEl) classEl.value = 'Class of 1995';
   const receiptCont = document.getElementById('digitalReceiptContainer');
   if (receiptCont) receiptCont.innerHTML = '';
   window.scrollTo({ top: 0, behavior: 'smooth' });

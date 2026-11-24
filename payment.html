@@ -190,9 +190,10 @@
 
                 <div class="form-group">
                   <label class="form-label" for="payerClassYear">Graduation / Class Year <span
-                      style="color: var(--slate-400);">(Optional)</span></label>
-                  <input type="text" id="payerClassYear" class="form-control" placeholder="e.g. Class of 1995">
-                  <div class="form-hint">Helps with class set recognition and reporting</div>
+                      style="color: var(--emerald-600); font-weight: 700;">(Official 1995 Set)</span></label>
+                  <input type="text" id="payerClassYear" class="form-control" value="Class of 1995" readonly
+                    style="background: #f1f5f9; cursor: not-allowed; font-weight: 700; color: var(--navy-900);">
+                  <div class="form-hint">Official Alumni Graduating Set (Locked to Class of 1995)</div>
                 </div>
               </div>
 
@@ -697,11 +698,11 @@
   <!-- Scripts with defer for unblocked DOM parsing -->
   <script src="https://js.paystack.co/v1/inline.js" defer></script>
   <script src="js/vendor/supabase.js" defer></script>
-  <script src="js/supabase-client.js?v=4.5" defer></script>
-  <script src="js/data-api.js?v=4.5" defer></script>
-  <script src="js/data.js?v=4.5" defer></script>
-  <script src="js/receipt.js?v=4.5" defer></script>
-  <script src="js/app.js?v=4.5" defer></script>
+  <script src="js/supabase-client.js?v=5.0" defer></script>
+  <script src="js/data-api.js?v=5.0" defer></script>
+  <script src="js/data.js?v=5.0" defer></script>
+  <script src="js/receipt.js?v=5.0" defer></script>
+  <script src="js/app.js?v=5.0" defer></script>
 </body>
 
 </html>
