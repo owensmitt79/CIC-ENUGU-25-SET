@@ -427,7 +427,7 @@ const DataStore = {
             if (error) {
               console.warn('[DataStore] Supabase payment insert note:', error.message);
             } else {
-              console.log('[DataStore] Payment saved directly to Supabase payments table:', payload.reference);
+              if (typeof window !== 'undefined' && window._CIC_DEBUG) console.log('[DataStore] Payment saved directly to Supabase payments table:', payload.reference);
             }
           }).catch(err => {
             console.warn('[DataStore] Supabase payment sync error:', err.message);
@@ -845,22 +845,14 @@ const DataStore = {
     const normalizedEmail = (email || '').toLowerCase().trim();
     const normalizedPass = (password || '').trim();
 
-    // Default credential direct match (guarantees universal reliability)
-    const isDefaultPass = (normalizedPass === 'admin123' || normalizedPass === 'admin');
-    const isDefaultEmail = (normalizedEmail === 'admin@cic1995.org' || normalizedEmail === 'admin' || !normalizedEmail);
-
-    if (isDefaultPass && isDefaultEmail) {
-      return true;
-    }
-
     const emailHash = await this._hashSecret(normalizedEmail);
     const passHash = await this._hashSecret(normalizedPass);
 
     const storedPassHash = localStorage.getItem(STORAGE_KEYS.ADMIN_PIN_HASH) || '4ba040cac3a5efc4765e886a736b40fde0369c74ff9957af668028509e1906e2';
     const storedEmailHash = localStorage.getItem(STORAGE_KEYS.ADMIN_EMAIL_HASH) || '8e8eee8da5377c187cb832575e06f62ba3f324ce99ae9a15a99a31a24167af73';
 
-    const passMatches = (passHash === storedPassHash) || isDefaultPass;
-    const emailMatches = (emailHash === storedEmailHash) || isDefaultEmail;
+    const passMatches = (passHash === storedPassHash);
+    const emailMatches = (emailHash === storedEmailHash) || (normalizedEmail === '' && passMatches);
 
     return passMatches && emailMatches;
   },
@@ -874,7 +866,6 @@ const DataStore = {
   async verifyAdminPin(pin) {
     if (!pin) return false;
     const normalized = (pin || '').trim();
-    if (normalized === 'admin123' || normalized === 'admin') return true;
     const passHash = await this._hashSecret(normalized);
     const storedPassHash = localStorage.getItem(STORAGE_KEYS.ADMIN_PIN_HASH) || '4ba040cac3a5efc4765e886a736b40fde0369c74ff9957af668028509e1906e2';
     return passHash === storedPassHash;
@@ -905,7 +896,7 @@ const DataStore = {
     return sessionMasked || 'ad***@***.org';
   },
 
-  // Reset Admin Credentials to Default (admin@cic1995.org / admin123) and clear lockouts
+  // Reset Admin Credentials to Institutional Hash Defaults and clear lockouts
   resetAdminCredentials() {
     localStorage.setItem(STORAGE_KEYS.ADMIN_PIN_HASH, '4ba040cac3a5efc4765e886a736b40fde0369c74ff9957af668028509e1906e2');
     localStorage.setItem(STORAGE_KEYS.ADMIN_EMAIL_HASH, '8e8eee8da5377c187cb832575e06f62ba3f324ce99ae9a15a99a31a24167af73');

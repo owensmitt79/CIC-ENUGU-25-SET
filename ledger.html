@@ -855,9 +855,9 @@
               });
 
               if (loaded.length > 0) {
-                console.log(`[Ledger] Loaded ${loaded.length} verified records from Supabase cloud database.`);
+                if (typeof window !== 'undefined' && window._CIC_DEBUG) console.log(`[Ledger] Loaded ${loaded.length} verified records from Supabase cloud database.`);
               } else {
-                console.log('[Ledger] Supabase payments table is reset (0 records).');
+                if (typeof window !== 'undefined' && window._CIC_DEBUG) console.log('[Ledger] Supabase payments table is reset (0 records).');
               }
 
               // Synchronize local DataStore cache with source of truth
@@ -923,7 +923,7 @@
           try {
             sb.channel('public:payments:ledger')
               .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, payload => {
-                console.log('[Ledger] Realtime payment update received:', payload);
+                if (typeof window !== 'undefined' && window._CIC_DEBUG) console.log('[Ledger] Realtime payment update received:', payload);
                 loadLedgerData();
               })
               .subscribe();

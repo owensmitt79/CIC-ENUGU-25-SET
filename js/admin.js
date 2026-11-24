@@ -1670,7 +1670,7 @@ async function syncAdminPaymentsFromCloud() {
       if (typeof renderAdminMonthlyDuesTable === 'function') renderAdminMonthlyDuesTable();
     }
   } catch (err) {
-    console.warn('[Admin] Cloud payment sync notice:', err.message);
+    if (typeof window !== 'undefined' && window._CIC_DEBUG) console.warn('[Admin] Cloud payment sync notice:', err.message);
   }
 
   // Subscribe to Realtime updates on payments table
@@ -1679,7 +1679,7 @@ async function syncAdminPaymentsFromCloud() {
     try {
       sb.channel('admin:payments:realtime')
         .on('postgres_changes', { event: '*', schema: 'public', table: 'payments' }, () => {
-          console.log('[Admin] Live payment change received from Supabase Realtime');
+          if (typeof window !== 'undefined' && window._CIC_DEBUG) console.log('[Admin] Live payment change received from Supabase Realtime');
           syncAdminPaymentsFromCloud();
         })
         .subscribe();
@@ -1708,9 +1708,9 @@ window.resetSystemFinancialData = async function () {
     if (sb && typeof sb.from === 'function') {
       try {
         await sb.from('payments').delete().neq('reference', '___NON_EXISTENT___');
-        console.log('[Admin] Supabase cloud payments table cleared.');
+        if (typeof window !== 'undefined' && window._CIC_DEBUG) console.log('[Admin] Supabase cloud payments table cleared.');
       } catch (err) {
-        console.warn('[Admin] Note clearing Supabase cloud payments:', err.message);
+        if (typeof window !== 'undefined' && window._CIC_DEBUG) console.warn('[Admin] Note clearing Supabase cloud payments:', err.message);
       }
     }
 

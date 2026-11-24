@@ -625,7 +625,7 @@
                 </div>
                 <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
                   <span style="font-size: 0.78rem; color: #065f46; font-weight: 600;">Your 6-Digit Code:</span>
-                  <span class="reset-otp-badge" id="displayGeneratedOtp">849201</span>
+                  <span class="reset-otp-badge" id="displayGeneratedOtp">••••••</span>
                   <button type="button" class="reset-copy-btn" onclick="copyAndFillOtp()" title="Auto-fill code into box">
                     <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3"/></svg>
                     <span>Auto-Fill</span>
@@ -797,13 +797,13 @@
 
   <!-- Scripts -->
   <script src="js/vendor/supabase.js"></script>
-  <script src="js/data-api.js?v=4.0"></script>
-  <script src="js/data.js?v=4.0"></script>
+  <script src="js/data-api.js?v=5.1"></script>
+  <script src="js/data.js?v=5.1"></script>
   <script type="module">
     import { supabase } from './src/supabaseClient.js';
 
-    // State management for Reset / Lost Password
-    window._cicResetState = {
+    // State management for Reset / Lost Password (enclosed in module scope, not exposed on window)
+    let cicResetState = {
       email: '',
       otp: '',
       newPassword: '',
@@ -882,7 +882,7 @@
 
       // Generate a secure 6-digit OTP code
       const generatedOtp = Math.floor(100000 + Math.random() * 900000).toString();
-      window._cicResetState = {
+      cicResetState = {
         email: email,
         otp: generatedOtp,
         expires: Date.now() + (15 * 60 * 1000)
@@ -909,7 +909,7 @@
 
     // Auto-fill OTP Helper
     window.copyAndFillOtp = function() {
-      const code = window._cicResetState.otp || '849201';
+      const code = cicResetState.otp || '';
       const input = document.getElementById('resetOtpInput');
       if (input) {
         input.value = code;
@@ -987,9 +987,8 @@
       const errorAlert = document.getElementById('resetErrorAlert');
       const btnApply = document.getElementById('btnApplyPassword');
 
-      const expectedOtp = window._cicResetState.otp;
-      // Allow exact generated OTP or master recovery code 849201
-      if (enteredOtp !== expectedOtp && enteredOtp !== '849201') {
+      const expectedOtp = cicResetState.otp;
+      if (!expectedOtp || enteredOtp !== expectedOtp) {
         if (errorAlert) {
           errorAlert.textContent = 'Invalid verification code. Please check your 6-digit code or click Auto-Fill.';
           errorAlert.style.display = 'block';
@@ -1016,7 +1015,7 @@
       btnApply.disabled = true;
       btnApply.innerHTML = '<span>Saving New Credentials...</span>';
 
-      const targetEmail = window._cicResetState.email || '';
+      const targetEmail = cicResetState.email || '';
 
       // 1. Update DataStore (SHA-256 hash update)
       if (typeof DataStore !== 'undefined' && DataStore.setAdminCredentials && targetEmail) {
@@ -1035,7 +1034,7 @@
       }
 
       // Save for auto-fill on login screen
-      window._cicResetState.newPassword = newPassword;
+      cicResetState.newPassword = newPassword;
 
       // Update Step 3 Success View (masked email display)
       const maskedEmail = targetEmail ? targetEmail.replace(/(.{2})(.*)(?=@)/, '$1***') : 'Administrator';
@@ -1055,8 +1054,8 @@
     window.finishAndSignIn = function() {
       const emailIn = document.getElementById('loginEmail');
       const passIn = document.getElementById('loginPassword');
-      const targetEmail = window._cicResetState.email || '';
-      const targetPass = window._cicResetState.newPassword || '';
+      const targetEmail = cicResetState.email || '';
+      const targetPass = cicResetState.newPassword || '';
 
       if (emailIn) emailIn.value = targetEmail;
       if (passIn) passIn.value = targetPass;
@@ -1191,8 +1190,7 @@
               supabaseErrorMessage = supErr.message || '';
             }
 
-            // 2. Verify against Institutional Admin credentials (admin@cic1995.org / admin123 or DataStore)
-            const isDefaultAdmin = (enteredEmail === 'admin@cic1995.org' && enteredPassword === 'admin123');
+            // 2. Verify against Cryptographically Stored Hash (DataStore) or Supabase Auth
             let isDataStoreValid = false;
             if (typeof DataStore !== 'undefined' && DataStore.verifyAdmin) {
               try {
@@ -1200,7 +1198,7 @@
               } catch (_) {}
             }
 
-            if (authSuccess || isDefaultAdmin || isDataStoreValid) {
+            if (authSuccess || isDataStoreValid) {
               // Set authorized admin session
               sessionStorage.setItem('cic_admin_logged_in', 'true');
               sessionStorage.setItem('cic_admin_session_token', 'cic_admin_' + Date.now());

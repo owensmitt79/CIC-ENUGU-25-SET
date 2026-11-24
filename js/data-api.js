@@ -10,10 +10,11 @@
 (function (window) {
   'use strict';
 
-  const LIVE_BACKEND_URL = 'http://localhost:5050';
-  const LIVE_API_BASE = `${LIVE_BACKEND_URL}/api`;
+  // Primary database and auth are powered directly by Supabase Cloud
+  const LIVE_BACKEND_URL = '';
+  const LIVE_API_BASE = '';
 
-  // Determine API base URL (checks localStorage override first, then live Render backend)
+  // Determine API base URL (only set if explicitly configured by administrator)
   const determineInitialBaseUrl = function () {
     try {
       if (typeof localStorage !== 'undefined') {
@@ -24,7 +25,7 @@
         }
       }
     } catch (_) {}
-    return LIVE_API_BASE;
+    return '';
   };
 
   const ApiClient = {
@@ -66,13 +67,17 @@
           localStorage.setItem('cic_backend_url', this.baseUrl);
         }
       } catch (_) {}
-      console.log(`[ApiClient] Base URL updated to: ${this.baseUrl}`);
+      if (typeof window !== 'undefined' && window._CIC_DEBUG) console.log(`[ApiClient] Base URL updated to: ${this.baseUrl}`);
     },
 
     /**
      * Check if Node.js backend is accessible with 15s timeout
      */
     async ping() {
+      if (!this.baseUrl) {
+        this.isOnline = false;
+        return false;
+      }
       const controller = (typeof AbortController !== 'undefined') ? new AbortController() : null;
       const timer = controller ? setTimeout(() => controller.abort(), 15000) : null;
 
@@ -761,19 +766,23 @@
         }
       }
 
-      // 2. Secondary Node.js / Express Backend Sync (if live server is reachable)
+      // 2. Secondary Node.js / Express Backend Sync (if custom server is explicitly configured)
+      if (!this.baseUrl) {
+        if (supabaseSynced && typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('datastore:synced'));
+        }
+        return Boolean(supabaseSynced);
+      }
+
       const isUp = await this.ping();
       if (!isUp) {
-        if (supabaseSynced) {
-          console.log('⚡ Supabase Cloud Database synced successfully (Categories & System Config are up to date).');
-          if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('datastore:synced'));
-          return true;
+        if (supabaseSynced && typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('datastore:synced'));
         }
-        console.log('ℹ️ Render backend offline or sleeping. Seamlessly using LocalStorage DataStore.');
         return false;
       }
 
-      console.log(`⚡ Render backend connected (${this.baseUrl}). Synchronizing LocalStorage cache with database...`);
+      if (typeof window !== 'undefined' && window._CIC_DEBUG) console.log(`⚡ Render backend connected (${this.baseUrl}). Synchronizing LocalStorage cache with database...`);
 
       try {
         // Sync Config
@@ -828,7 +837,7 @@
           }
         } catch (_) {}
 
-        console.log('✅ Full synchronization complete. LocalStorage updated with database records.');
+        if (typeof window !== 'undefined' && window._CIC_DEBUG) console.log('✅ Full synchronization complete. LocalStorage updated with database records.');
         if (typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('datastore:synced'));
         }
