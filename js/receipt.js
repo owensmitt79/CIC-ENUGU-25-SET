@@ -144,9 +144,17 @@
     const qrSvg = generateReceiptQRCodeSVG(ref);
     const dateFormatted = formatReceiptDate(record.date);
 
-    // Selected Months Pills
+    // Check if this payment is strictly for Monthly Dues
+    const isMonthlyDues = Boolean(
+      (record.categoryType && String(record.categoryType).toLowerCase().trim() === 'monthly') ||
+      (record.categoryId && String(record.categoryId).toLowerCase().trim() === 'monthly_dues') ||
+      (record.paymentType && String(record.paymentType).toLowerCase().trim() === 'monthly dues') ||
+      (record.selectedMonths && Array.isArray(record.selectedMonths) && record.selectedMonths.length > 0)
+    );
+
+    // Selected Months Pills (Shown strictly for Monthly Dues)
     let monthsHTML = '';
-    if (record.selectedMonths && Array.isArray(record.selectedMonths) && record.selectedMonths.length > 0) {
+    if (isMonthlyDues && record.selectedMonths && Array.isArray(record.selectedMonths) && record.selectedMonths.length > 0) {
       monthsHTML = `
         <div class="receipt-months-wrap" style="margin-top: 0.5rem; display: flex; flex-wrap: wrap; gap: 0.35rem;">
           ${record.selectedMonths.map(m => `<span class="receipt-month-chip">${escapeHtml(m)}</span>`).join('')}
@@ -155,7 +163,7 @@
     }
 
     const descText = record.itemDescription || (
-      record.selectedMonths && record.selectedMonths.length > 0
+      isMonthlyDues && record.selectedMonths && record.selectedMonths.length > 0
         ? `Monthly Statutory Dues (${record.selectedMonths.length} Month(s) Cleared)`
         : `${record.paymentType || 'General Contribution'} - Official Alumni Assessment`
     );
@@ -220,31 +228,32 @@
           <thead>
             <tr>
               <th>Description / Purpose</th>
-              <th style="text-align: center; width: 140px;">Coverage / Qty</th>
+              ${isMonthlyDues ? '<th style="text-align: center; width: 140px;">Coverage / Qty</th>' : ''}
               <th style="text-align: right; width: 160px;">Amount (₦)</th>
             </tr>
           </thead>
           <tbody>
             <tr>
               <td>
-                <div class="receipt-item-title">${escapeHtml(record.paymentType || 'Dues Assessment')}</div>
+                <div class="receipt-item-title">${escapeHtml(record.paymentType || (isMonthlyDues ? 'Monthly Dues' : 'General Contribution'))}</div>
                 <div class="receipt-item-desc">${escapeHtml(descText)}</div>
                 ${monthsHTML}
               </td>
+              ${isMonthlyDues ? `
               <td style="text-align: center; font-weight: 700; color: var(--cic-blue-900);">
-                ${record.selectedMonths && record.selectedMonths.length > 0 ? `${record.selectedMonths.length} Month(s)` : '1 Settlement'}
-              </td>
+                ${record.selectedMonths && record.selectedMonths.length > 0 ? `${record.selectedMonths.length} Month(s)` : '1 Month'}
+              </td>` : ''}
               <td style="text-align: right; font-weight: 700; font-size: 1.05rem;">
                 ₦${amountVal.toLocaleString()}
               </td>
             </tr>
             ${(record.surcharge && Number(record.surcharge) > 0) ? `
             <tr style="background: var(--slate-50); font-size: 0.85rem; color: var(--slate-600);">
-              <td colspan="2">Secretariat Processing Fee &amp; Bank Surcharge:</td>
+              <td ${isMonthlyDues ? 'colspan="2"' : ''}>Secretariat Processing Fee &amp; Bank Surcharge:</td>
               <td style="text-align: right; font-weight: 600; color: var(--emerald-600);">₦${Number(record.surcharge).toLocaleString()}</td>
             </tr>` : ''}
             <tr class="total-row">
-              <td colspan="2" style="font-weight: 800; letter-spacing: 0.04em;">TOTAL AMOUNT SETTLED</td>
+              <td ${isMonthlyDues ? 'colspan="2"' : ''} style="font-weight: 800; letter-spacing: 0.04em;">TOTAL AMOUNT SETTLED</td>
               <td style="text-align: right; font-size: 1.35rem; font-weight: 900; color: var(--cic-blue-900);">
                 ₦${amountVal.toLocaleString()}
               </td>

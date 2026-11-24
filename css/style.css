@@ -3804,6 +3804,12 @@ body.nav-open {
     display: inline-flex;
   }
 
+  /* Remove cramped Pay Dues button from mobile & tablet title bar header (prominent CTA is in mobile drawer) */
+  .nav-actions .btn,
+  .nav-actions .btn-sm {
+    display: none !important;
+  }
+
   .nav-links {
     position: fixed;
     top: var(--site-header-h, 68px);

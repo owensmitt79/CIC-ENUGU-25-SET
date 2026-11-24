@@ -904,6 +904,11 @@ function initPaymentFlow() {
   const emailInputEl = document.getElementById('payerEmail');
   const classYearInputEl = document.getElementById('payerClassYear');
 
+  if (nameInputEl && nameInputEl.value.trim()) paymentState.fullName = nameInputEl.value.trim();
+  if (phoneInputEl && phoneInputEl.value.trim()) paymentState.phone = phoneInputEl.value.trim();
+  if (emailInputEl && emailInputEl.value.trim()) paymentState.email = emailInputEl.value.trim();
+  if (classYearInputEl && classYearInputEl.value.trim()) paymentState.classYear = classYearInputEl.value.trim();
+
   ['input', 'change', 'blur'].forEach(evt => {
     if (nameInputEl) {
       nameInputEl.addEventListener(evt, () => {
@@ -963,6 +968,21 @@ function initPaymentFlow() {
   });
   if (btnBackTo2) btnBackTo2.addEventListener('click', () => jumpToPaymentStep(2));
   if (btnToStep4) btnToStep4.addEventListener('click', () => {
+    // Validate Step 1 information first before reviewing Step 4
+    const nameVal = (document.getElementById('payerFullName')?.value || paymentState.fullName || '').trim();
+    const phoneVal = (document.getElementById('payerPhone')?.value || paymentState.phone || '').trim();
+    const emailVal = (document.getElementById('payerEmail')?.value || paymentState.email || '').trim();
+
+    if (!nameVal || !phoneVal || !emailVal) {
+      alert('Please provide your Full Name, Phone Number, and Email Address in Step 1 to review your payment details.');
+      jumpToPaymentStep(1);
+      return;
+    }
+
+    paymentState.fullName = nameVal;
+    paymentState.phone = phoneVal;
+    paymentState.email = emailVal;
+
     if (paymentState.totalAmount <= 0) {
       alert('Payment amount must be greater than zero.');
       return;
