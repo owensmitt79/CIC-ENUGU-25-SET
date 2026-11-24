@@ -251,6 +251,57 @@
             </tr>
           </tbody>
         </table>
+
+        <!-- Amount in Words Box -->
+        <div class="receipt-amount-words-box">
+          <span class="label">Amount in Words:</span>
+          <span class="words">${escapeHtml(amountWords)}</span>
+        </div>
+
+        <!-- Official Signatures & Seal Grid -->
+        <div class="receipt-signatures-grid">
+          <div class="receipt-sig-item">
+            <div class="receipt-sig-line">
+              <div class="receipt-sig-script">Engr. Ilo N.C.</div>
+            </div>
+            <div class="receipt-sig-name">Engr. (Chief) Ilo N.C.</div>
+            <div class="receipt-sig-title">President, CIC Alumni 1995 Set</div>
+          </div>
+
+          <div class="receipt-official-seal">
+            <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z" />
+            </svg>
+            <span>AUDITED &amp; VERIFIED</span>
+          </div>
+
+          <div class="receipt-sig-item" style="text-align: right;">
+            <div class="receipt-sig-line" style="margin-left: auto;">
+              <div class="receipt-sig-script">Finance Sec.</div>
+            </div>
+            <div class="receipt-sig-name">Financial Secretariat</div>
+            <div class="receipt-sig-title">Office of the National Treasurer</div>
+          </div>
+        </div>
+
+        <!-- QR Verification and Legal Row -->
+        <div class="receipt-footer-row">
+          <div class="receipt-qr-wrap">
+            <div class="receipt-qr-svg">
+              ${qrSvg}
+            </div>
+            <div class="receipt-verification-text">
+              Scan with phone camera or verify online at:<br>
+              <strong><a href="${verifyUrl}" target="_blank" style="color: var(--cic-blue-900); text-decoration: underline;">${escapeHtml(verifyUrl)}</a></strong><br>
+              <span>Audit Ref: <strong>${escapeHtml(ref)}</strong></span>
+            </div>
+          </div>
+          <div class="receipt-footer-crest-info">
+            <div class="motto-tag">SEMPER FIDELIS</div>
+            <div class="legal-note">Official Electronic Digital Receipt</div>
+            <div class="legal-note" style="font-size: 0.65rem;">College of the Immaculate Conception, Enugu</div>
+          </div>
+        </div>
       </div>
     `;
   }
@@ -316,10 +367,14 @@
           PRINT RECEIPT
         </button>
 
+        <button type="button" class="btn btn-outline-gold" onclick="shareReceiptWhatsApp('${escapeHtml(record.reference)}')">
+          <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
+          SHARE ON WHATSAPP
+        </button>
 
-        <button type="button" class="btn btn-outline-gold" onclick="forwardReceiptEmailPrompt('${escapeHtml(record.reference)}')">
-          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
-          FORWARD EMAIL
+        <button type="button" class="btn btn-outline-light" onclick="openOfficialReceiptModal('${escapeHtml(record.reference)}')" style="color: var(--navy-900); border-color: var(--slate-300);">
+          <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"/></svg>
+          FULLSCREEN RECEIPT
         </button>
 
         <button type="button" class="btn btn-outline-light" onclick="resetPaymentForm()" style="color: var(--slate-600); border-color: var(--slate-300);">
@@ -356,10 +411,15 @@
       modal.innerHTML = `
         <div class="receipt-modal-window">
           <div class="receipt-modal-header">
-            <h4>
-              <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-              Official Verified Payment Receipt
-            </h4>
+            <div style="display: flex; align-items: center; gap: 0.65rem;">
+              <div style="width: 32px; height: 32px; border-radius: 50%; background: rgba(5, 150, 105, 0.12); color: #059669; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M5 13l4 4L19 7"/></svg>
+              </div>
+              <div>
+                <h4 style="margin: 0; font-size: 1.12rem; color: var(--navy-900); font-weight: 800;">Official Verified Payment Receipt</h4>
+                <div style="font-size: 0.76rem; color: var(--slate-500); font-weight: 600;" id="modalReceiptSubTitle">System Generated &bull; Audited Record</div>
+              </div>
+            </div>
             <button class="receipt-modal-close-btn" onclick="closeOfficialReceiptModal()">&times;</button>
           </div>
           <div class="receipt-modal-body" id="officialReceiptModalBody"></div>
@@ -368,10 +428,18 @@
               <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
               DOWNLOAD PDF
             </button>
-            <button type="button" class="btn btn-navy" onclick="window.print()">
+            <button type="button" class="btn btn-navy" id="modalBtnPrint">
               <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
               PRINT
             </button>
+            <button type="button" class="btn btn-outline-gold" id="modalBtnWhatsApp">
+              <svg width="18" height="18" fill="currentColor" viewBox="0 0 24 24"><path d="M.057 24l1.687-6.163c-1.041-1.804-1.588-3.849-1.587-5.946.003-6.556 5.338-11.891 11.893-11.891 3.181.001 6.167 1.24 8.413 3.488 2.245 2.248 3.481 5.236 3.48 8.414-.003 6.557-5.338 11.892-11.893 11.892-1.99-.001-3.951-.5-5.688-1.448l-6.305 1.654zm6.597-3.807c1.676.995 3.276 1.591 5.392 1.592 5.448 0 9.886-4.434 9.889-9.885.002-5.462-4.415-9.89-9.881-9.892-5.452 0-9.887 4.434-9.889 9.884-.001 2.225.651 3.891 1.746 5.634l-.999 3.648 3.742-.981z"/></svg>
+              SHARE WHATSAPP
+            </button>
+            <a href="ledger.html" class="btn btn-outline-light" style="color: var(--navy-900); border-color: var(--slate-300); text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem;">
+              <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+              PUBLIC LEDGER
+            </a>
             <button type="button" class="btn btn-outline-light" onclick="closeOfficialReceiptModal()" style="margin-left: auto; color: var(--slate-600); border-color: var(--slate-300);">
               Close
             </button>
@@ -385,20 +453,33 @@
       });
     }
 
+    const subTitleEl = document.getElementById('modalReceiptSubTitle');
+    if (subTitleEl) {
+      subTitleEl.textContent = `Receipt #${record.receiptNumber || record.reference} • ${record.name || 'Alumnus'}`;
+    }
+
     // Attach dynamic handlers
     const btnPdf = document.getElementById('modalBtnPdf');
     if (btnPdf) btnPdf.onclick = () => downloadReceiptPdf(record.reference);
+
+    const btnPrint = document.getElementById('modalBtnPrint');
+    if (btnPrint) btnPrint.onclick = () => window.print();
+
+    const btnWhatsApp = document.getElementById('modalBtnWhatsApp');
+    if (btnWhatsApp) btnWhatsApp.onclick = () => shareReceiptWhatsApp(record.reference);
 
     const bodyEl = document.getElementById('officialReceiptModalBody');
     if (bodyEl) bodyEl.innerHTML = renderOfficialReceiptHTML(record);
 
     modal.classList.add('active');
+    document.body.classList.add('has-receipt-modal-open');
     document.body.style.overflow = 'hidden';
   }
 
   function closeOfficialReceiptModal() {
     const modal = document.getElementById('officialReceiptModal');
     if (modal) modal.classList.remove('active');
+    document.body.classList.remove('has-receipt-modal-open');
     document.body.style.overflow = '';
   }
 
@@ -418,7 +499,74 @@
    * Creates an un-deletable, self-styled file that opens in any browser offline.
    */
   function downloadStandaloneReceipt(refOrRecord) {
-    downloadReceiptPdf(refOrRecord);
+    let record = typeof refOrRecord === 'object' ? refOrRecord : null;
+    if (!record && typeof DataStore !== 'undefined') {
+      record = DataStore.findPaymentByRef(refOrRecord);
+    }
+    if (!record) return downloadReceiptPdf(refOrRecord);
+
+    try {
+      const receiptHtml = renderOfficialReceiptHTML(record);
+      const fileName = `CIC-Receipt-${record.receiptNumber || record.reference}.html`;
+      const docContent = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Official Payment Receipt - ${escapeHtml(record.receiptNumber || record.reference)}</title>
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; background: #f8fafc; color: #0f172a; padding: 2rem 1rem; }
+    .digital-receipt-box { max-width: 760px; margin: 0 auto; background: #fff; border: 2px solid #003366; border-radius: 8px; padding: 2rem; box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+    .receipt-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #003366; padding-bottom: 1rem; margin-bottom: 1.5rem; }
+    .receipt-brand { display: flex; align-items: center; gap: 1rem; }
+    .receipt-crest-img { width: 56px; height: 56px; object-fit: contain; }
+    .receipt-brand-text h3 { margin: 0; font-size: 1.2rem; color: #003366; }
+    .receipt-brand-sub { font-size: 0.82rem; font-weight: 700; color: #d97706; }
+    .receipt-tagline { font-size: 0.72rem; color: #64748b; margin: 2px 0 0 0; }
+    .receipt-number-badge { text-align: right; }
+    .receipt-number-badge .number { font-size: 1.1rem; font-weight: 800; color: #003366; }
+    .receipt-status-stamp { display: inline-block; background: #ecfdf5; color: #059669; border: 1px solid #10b981; padding: 2px 8px; border-radius: 4px; font-size: 0.72rem; font-weight: 800; margin-top: 4px; }
+    .receipt-grid-meta { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.85rem; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 1rem; margin-bottom: 1.5rem; }
+    .receipt-meta-item .label { font-size: 0.72rem; text-transform: uppercase; color: #64748b; font-weight: 700; margin-bottom: 2px; }
+    .receipt-meta-item .val { font-size: 0.92rem; font-weight: 600; color: #0f172a; }
+    .receipt-table { width: 100%; border-collapse: collapse; margin-bottom: 1.25rem; }
+    .receipt-table th { background: #003366; color: #fff; padding: 0.75rem 1rem; font-size: 0.82rem; text-align: left; }
+    .receipt-table td { padding: 0.85rem 1rem; border-bottom: 1px solid #e2e8f0; font-size: 0.92rem; }
+    .total-row td { background: #f0fdf4; font-weight: 800; font-size: 1.05rem; }
+    .receipt-amount-words-box { background: #fefce8; border: 1px dashed #ca8a04; border-radius: 6px; padding: 0.75rem 1rem; margin-bottom: 1.5rem; font-size: 0.85rem; }
+    .receipt-amount-words-box .label { font-weight: 700; color: #854d0e; font-size: 0.72rem; text-transform: uppercase; display: block; margin-bottom: 2px; }
+    .receipt-amount-words-box .words { font-weight: 700; color: #003366; font-style: italic; }
+    .receipt-signatures-grid { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 1rem; margin-bottom: 1.5rem; }
+    .receipt-sig-item .receipt-sig-line { border-bottom: 1.5px solid #94a3b8; width: 160px; padding-bottom: 2px; margin-bottom: 4px; }
+    .receipt-sig-script { font-family: serif; font-style: italic; font-size: 1rem; color: #003366; }
+    .receipt-sig-name { font-size: 0.82rem; font-weight: 700; }
+    .receipt-sig-title { font-size: 0.7rem; color: #64748b; }
+    .receipt-official-seal { width: 72px; height: 72px; border: 2px dashed #059669; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #059669; font-size: 0.58rem; font-weight: 800; text-align: center; }
+    .receipt-footer-row { display: flex; justify-content: space-between; align-items: center; border-top: 1px dashed #cbd5e1; padding-top: 1rem; }
+    .receipt-qr-wrap { display: flex; align-items: center; gap: 0.75rem; }
+    .receipt-qr-svg { width: 72px; height: 72px; }
+    .receipt-verification-text { font-size: 0.72rem; color: #64748b; max-width: 340px; }
+    .motto-tag { display: inline-block; background: #e0e7ff; color: #3730a3; padding: 2px 8px; border-radius: 4px; font-weight: 800; font-size: 0.7rem; }
+    .legal-note { font-size: 0.68rem; color: #64748b; margin-top: 2px; }
+    @media print { body { padding: 0; background: #fff; } .digital-receipt-box { box-shadow: none; border-color: #000; } }
+  </style>
+</head>
+<body>
+  ${receiptHtml}
+  <script>window.onload = function() { window.print(); };</script>
+</body>
+</html>`;
+      const blob = new Blob([docContent], { type: 'text/html' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      window.print();
+    }
   }
 
   /**

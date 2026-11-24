@@ -3646,31 +3646,82 @@ body.nav-open {
 
 @media print {
   body * {
-    visibility: hidden;
+    visibility: hidden !important;
   }
 
-  .digital-receipt-box, .digital-receipt-box * {
-    visibility: visible;
+  /* When printing with the Official Receipt Modal active */
+  body.has-receipt-modal-open .receipt-modal-overlay.active,
+  body.has-receipt-modal-open .receipt-modal-overlay.active .receipt-modal-window,
+  body.has-receipt-modal-open .receipt-modal-overlay.active .receipt-modal-body,
+  body.has-receipt-modal-open .receipt-modal-overlay.active .digital-receipt-box,
+  body.has-receipt-modal-open .receipt-modal-overlay.active .digital-receipt-box * {
+    visibility: visible !important;
   }
 
-  .digital-receipt-box {
-    position: absolute;
-    left: 0;
-    top: 0;
-    width: 100%;
-    max-width: 100%;
-    margin: 0;
-    padding: 1.5cm;
-    border: 1.5px solid #0B192C;
+  body.has-receipt-modal-open .receipt-modal-overlay {
+    position: static !important;
+    background: transparent !important;
+    padding: 0 !important;
+    display: block !important;
+    backdrop-filter: none !important;
+  }
+
+  body.has-receipt-modal-open .receipt-modal-window {
     box-shadow: none !important;
+    border: none !important;
+    max-width: 100% !important;
+    width: 100% !important;
+    max-height: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
+  body.has-receipt-modal-open #officialReceiptModalBody .digital-receipt-box {
+    position: static !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 1.2cm !important;
+    border: 1.5px solid #0B192C !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* When printing the inline digital receipt from the page */
+  body:not(.has-receipt-modal-open) #digitalReceiptContainer .digital-receipt-box,
+  body:not(.has-receipt-modal-open) #digitalReceiptContainer .digital-receipt-box * {
+    visibility: visible !important;
+  }
+
+  body:not(.has-receipt-modal-open) #digitalReceiptContainer .digital-receipt-box {
+    position: static !important;
+    margin: 0 auto !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    padding: 1.2cm !important;
+    border: 1.5px solid #0B192C !important;
+    box-shadow: none !important;
+    page-break-inside: avoid !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  /* Screen-only elements hidden in print */
   .receipt-dispatch-banner,
   .receipt-actions-bar,
   .receipt-toast-container,
   .site-header,
   .site-footer,
-  .step-controls {
+  .step-controls,
+  .payment-steps-indicator,
+  .receipt-modal-header,
+  .receipt-modal-footer,
+  .receipt-modal-close-btn,
+  .modal-backdrop,
+  .welcome-modal-backdrop,
+  #officialReceiptModal:not(.active) {
     display: none !important;
   }
 }
@@ -4363,31 +4414,7 @@ body.nav-open {
   cursor: pointer;
 }
 
-@media print {
-  .receipt-modal-overlay {
-    position: static;
-    background: transparent;
-    padding: 0;
-    display: block !important;
-  }
-
-  .receipt-modal-window {
-    box-shadow: none !important;
-    border: none !important;
-    max-width: 100% !important;
-  }
-
-  .receipt-modal-header,
-  .receipt-modal-footer,
-  .receipt-modal-close-btn {
-    display: none !important;
-  }
-
-  .receipt-modal-body {
-    background: transparent !important;
-    padding: 0 !important;
-  }
-}
+/* (Unified print rules merged above) */
 
 /* ==========================================================================
    ADMIN: LEADERSHIP & MEMBERS MANAGEMENT STYLES

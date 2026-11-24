@@ -1430,6 +1430,19 @@ function recordConfirmedPayment(forcedRef = null, gatewayTrxRef = null, gatewayN
   }
 
   showPaymentSuccessView();
+
+  // 7. Automatic Official Receipt Modal Launch
+  setTimeout(() => {
+    try {
+      if (typeof openOfficialReceiptModal === 'function') {
+        openOfficialReceiptModal(paymentRecord);
+      } else if (typeof ReceiptEngine !== 'undefined' && ReceiptEngine.openOfficialReceiptModal) {
+        ReceiptEngine.openOfficialReceiptModal(paymentRecord);
+      }
+    } catch (modalErr) {
+      console.warn('Auto receipt modal display note:', modalErr);
+    }
+  }, 450);
 }
 
 /**
@@ -1620,8 +1633,13 @@ async function executeCheckoutPayment() {
 }
 
 function showPaymentSuccessView() {
-  // Hide other panes
+  // Mark all 4 step indicators as completed with checkmarks
   for (let i = 1; i <= 4; i++) {
+    const ind = document.getElementById(`stepIndicator_${i}`);
+    if (ind) {
+      ind.classList.remove('active');
+      ind.classList.add('completed');
+    }
     const p = document.getElementById(`stepPane_${i}`);
     if (p) p.classList.remove('active');
   }
@@ -1629,7 +1647,7 @@ function showPaymentSuccessView() {
   const successPane = document.getElementById('stepPane_Success');
   if (successPane) successPane.classList.add('active');
 
-  // Scroll to receipt
+  // Scroll smoothly to receipt
   successPane.scrollIntoView({ behavior: 'smooth' });
 }
 
@@ -1645,223 +1663,50 @@ function renderDigitalReceipt(record) {
   const container = document.getElementById('digitalReceiptContainer');
   if (!container) return;
 
-  container.innerHTML = `
-    ${renderOfficialReceiptHTML(record)}
-    <div class="receipt-actions-bar">
-      <button class="btn btn-primary" onclick="downloadReceiptPdf('${record.reference}')">
-        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
-        DOWNLOAD PDF
-      </button>
-      <button class="btn btn-navy" onclick="window.print()">
-        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
-        PRINT RECEIPT
-      </button>
-      <a href="ledger.html" class="btn btn-outline-light" style="color: var(--navy-900); border-color: var(--slate-300); text-decoration: none; display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 700;">
-        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
-        VIEW CONTRIBUTIONS LEDGER
-      </a>
-      <button class="btn btn-outline-gold" onclick="resetPaymentForm()">
-        <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 4v16m8-8H4"></path></svg>
-        MAKE ANOTHER PAYMENT
-      </button>
-    </div>
-  `;
+  if (typeof renderOfficialReceiptHTML === 'function') {
+    container.innerHTML = renderOfficialReceiptHTML(record);
+  }
 }
 
-/**
- * Universal Official Receipt HTML Generator
- */
-function renderOfficialReceiptHTML(record) {
-  const qrSvg = generateReceiptQRCodeSVG(record.reference || 'REC-VERIFIED');
-  const monthsText = (record.selectedMonths && record.selectedMonths.length > 0)
-    ? `${record.selectedMonths.length} Month(s) [${record.selectedMonths.join(', ')}]`
-    : '1 Period';
-
-  const descText = record.itemDescription || (record.selectedMonths ? `Monthly Dues Cleared: ${record.selectedMonths.join(', ')}` : 'Class Statutory Dues / Assessment');
-
-  return `
-    <div class="digital-receipt-box" id="officialReceiptPrintBox">
-      <div class="receipt-header">
-        <div class="receipt-brand">
-          <img src="images/logo.png" alt="CIC Alumni Official Crest" style="width: 52px; height: 56px; object-fit: contain;">
-          <div class="receipt-brand-text">
-            <h3>CIC ALUMNI 1995 SET</h3>
-            <p>College of the Immaculate Conception, Enugu</p>
-            <div style="font-size: 0.72rem; color: var(--slate-500); font-weight: 600; margin-top: 2px;">Official Dues &amp; Contribution Receipt</div>
-          </div>
-        </div>
-        <div class="receipt-number-badge">
-          <div class="label">Receipt Number</div>
-          <div class="number">${record.receiptNumber || 'REC-2026-XXXX'}</div>
-          <div class="receipt-status-stamp">&check; PAID / VERIFIED</div>
-        </div>
-      </div>
-
-      <div class="receipt-grid-meta">
-        <div class="receipt-meta-item">
-          <div class="label">Payer's Full Name</div>
-          <div class="val">${escapeHtml(record.name)} ${record.classYear ? `(${escapeHtml(record.classYear)} Set)` : ''}</div>
-        </div>
-        <div class="receipt-meta-item">
-          <div class="label">Payment Date &amp; Time</div>
-          <div class="val">${escapeHtml(record.date)}</div>
-        </div>
-        <div class="receipt-meta-item">
-          <div class="label">Phone Number</div>
-          <div class="val">${escapeHtml(record.phone || 'N/A')}</div>
-        </div>
-        <div class="receipt-meta-item">
-          <div class="label">Email Address</div>
-          <div class="val">${escapeHtml(record.email || 'N/A')}</div>
-        </div>
-        <div class="receipt-meta-item">
-          <div class="label">Transaction Reference</div>
-          <div class="val" style="font-family: monospace; color: var(--cic-blue-900); font-weight: 800;">${escapeHtml(record.reference)}</div>
-        </div>
-        <div class="receipt-meta-item">
-          <div class="label">Payment Channel</div>
-          <div class="val">${escapeHtml(record.gateway || 'Direct Bank Settlement')} (${escapeHtml(record.channel || 'Direct Transfer')})</div>
-        </div>
-      </div>
-
-      <table class="receipt-table">
-        <thead>
-          <tr>
-            <th>Item / Description</th>
-            <th style="text-align: center;">Period / Qty</th>
-            <th style="text-align: right;">Amount (₦)</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>
-              <strong>${escapeHtml(record.paymentType)}</strong>
-              <div style="font-size: 0.82rem; color: var(--slate-600); margin-top: 3px;">
-                ${escapeHtml(descText)}
-              </div>
-            </td>
-            <td style="text-align: center; font-weight: 600; color: var(--cic-blue-800);">
-              ${monthsText}
-            </td>
-            <td style="text-align: right; font-weight: 700;">
-              ₦${Number(record.amount).toLocaleString()}
-            </td>
-          </tr>
-          <tr class="total-row">
-            <td colspan="2">TOTAL AMOUNT PAID</td>
-            <td style="text-align: right; color: var(--cic-blue-900); font-size: 1.25rem;">
-              ₦${Number(record.amount).toLocaleString()}
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
-  `;
+// Preserve global alias linkage without overriding ReceiptEngine
+if (typeof window !== 'undefined') {
+  window.paymentState = paymentState;
+  window.recordConfirmedPayment = recordConfirmedPayment;
+  window.showPaymentSuccessView = showPaymentSuccessView;
+  window.jumpToPaymentStep = jumpToPaymentStep;
+  window.executeCheckoutPayment = executeCheckoutPayment;
+  if (typeof ReceiptEngine !== 'undefined') {
+    if (!window.renderOfficialReceiptHTML) window.renderOfficialReceiptHTML = ReceiptEngine.renderOfficialReceiptHTML;
+    if (!window.renderDigitalReceipt) window.renderDigitalReceipt = ReceiptEngine.renderDigitalReceipt;
+    if (!window.openOfficialReceiptModal) window.openOfficialReceiptModal = ReceiptEngine.openOfficialReceiptModal;
+    if (!window.closeOfficialReceiptModal) window.closeOfficialReceiptModal = ReceiptEngine.closeOfficialReceiptModal;
+    if (!window.downloadReceiptPdf) window.downloadReceiptPdf = ReceiptEngine.downloadReceiptPdf;
+    if (!window.downloadStandaloneReceipt) window.downloadStandaloneReceipt = ReceiptEngine.downloadStandaloneReceipt;
+    if (!window.shareReceiptWhatsApp) window.shareReceiptWhatsApp = ReceiptEngine.shareReceiptWhatsApp;
+    if (!window.copyReceiptVerificationLink) window.copyReceiptVerificationLink = ReceiptEngine.copyReceiptVerificationLink;
+  }
+  if (!window.printOfficialReceipt) {
+    window.printOfficialReceipt = function () { window.print(); };
+  }
 }
 
-window.renderOfficialReceiptHTML = renderOfficialReceiptHTML;
-window.generateReceiptQRCodeSVG = generateReceiptQRCodeSVG;
-
-/**
- * Universal Official Receipt Modal Launcher (Available anywhere)
- */
-window.openOfficialReceiptModal = function(refOrRecord) {
-  let record = null;
-  if (typeof refOrRecord === 'string') {
-    record = DataStore.findPaymentByRef(refOrRecord);
-  } else if (typeof refOrRecord === 'object' && refOrRecord !== null) {
-    record = refOrRecord;
-  }
-
-  if (!record) {
-    alert('Unable to find receipt details. Please verify the transaction reference.');
-    return;
-  }
-
-  let modal = document.getElementById('officialReceiptModal');
-  if (!modal) {
-    modal = document.createElement('div');
-    modal.id = 'officialReceiptModal';
-    modal.className = 'receipt-modal-overlay';
-    modal.innerHTML = `
-      <div class="receipt-modal-window">
-        <div class="receipt-modal-header">
-          <h4>
-            <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
-            Official Verified Payment Receipt
-          </h4>
-          <button class="receipt-modal-close-btn" onclick="closeOfficialReceiptModal()">&times;</button>
-        </div>
-        <div class="receipt-modal-body" id="officialReceiptModalBody"></div>
-        <div class="receipt-modal-footer">
-          <button class="btn btn-primary" onclick="printOfficialReceipt()">
-            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path></svg>
-            PRINT RECEIPT
-          </button>
-          <button class="btn btn-navy" onclick="printOfficialReceipt()">
-            <svg width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
-            DOWNLOAD PDF
-          </button>
-          <button class="btn btn-outline-light" onclick="closeOfficialReceiptModal()" style="margin-left: auto; color: var(--slate-600); border-color: var(--slate-300);">
-            Close
-          </button>
-        </div>
-      </div>
-    `;
-    document.body.appendChild(modal);
-
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) closeOfficialReceiptModal();
-    });
-  }
-
-  const bodyEl = document.getElementById('officialReceiptModalBody');
-  if (bodyEl) bodyEl.innerHTML = renderOfficialReceiptHTML(record);
-
-  modal.classList.add('active');
-  document.body.style.overflow = 'hidden';
-};
-
-window.closeOfficialReceiptModal = function() {
-  const modal = document.getElementById('officialReceiptModal');
-  if (modal) modal.classList.remove('active');
-  document.body.style.overflow = '';
-};
-
-window.printOfficialReceipt = function() {
-  window.print();
-};
-
-window.copyReceiptVerificationLink = function(ref) {
-  const base = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
-  const url = `${base}verify.html?ref=${encodeURIComponent(ref)}`;
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(url).then(() => {
-      alert(`✓ Official verification link copied to clipboard:\n${url}`);
-    }).catch(() => {
-      prompt('Official verification link:', url);
-    });
-  } else {
-    prompt('Official verification link:', url);
-  }
-};
-
-window.downloadReceiptPdf = function(ref) {
-  window.print();
-};
-
-window.resetPaymentForm = function() {
+window.resetPaymentForm = function () {
   paymentState.step = 1;
   paymentState.completedPayment = null;
   paymentState.targetProjectId = null;
   paymentState.selectedMonths = [];
-  goToPaymentStep(1);
-  const infoForm = document.getElementById('payerInfoForm');
-  if (infoForm) infoForm.reset();
-  const summaryBox = document.getElementById('paymentSuccessView');
-  if (summaryBox) summaryBox.style.display = 'none';
-  const stepsCont = document.getElementById('paymentStepsContainer');
-  if (stepsCont) stepsCont.style.display = 'block';
+  if (typeof jumpToPaymentStep === 'function') {
+    jumpToPaymentStep(1);
+  }
+  const nameEl = document.getElementById('payerFullName');
+  if (nameEl) nameEl.value = '';
+  const phoneEl = document.getElementById('payerPhone');
+  if (phoneEl) phoneEl.value = '';
+  const emailEl = document.getElementById('payerEmail');
+  if (emailEl) emailEl.value = '';
+  const receiptCont = document.getElementById('digitalReceiptContainer');
+  if (receiptCont) receiptCont.innerHTML = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 };
 
 /**
