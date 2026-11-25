@@ -4715,7 +4715,7 @@ window.handleAdminPresidentPhotoUpload = function (event) {
       }
 
       if (typeof showReceiptToast === 'function') {
-        showReceiptToast('✓ President official portrait updated successfully!', 'success');
+        showReceiptToast('✓ Chairman official portrait updated successfully!', 'success');
       }
     };
     tempImg.src = e.target.result;
@@ -4752,12 +4752,12 @@ window.saveAdminPresidentPhotoFromUrl = function () {
   }
 
   if (typeof showReceiptToast === 'function') {
-    showReceiptToast('✓ President portrait URL applied successfully!', 'success');
+    showReceiptToast('✓ Chairman portrait URL applied successfully!', 'success');
   }
 };
 
 window.resetPresidentImageToDefault = function () {
-  if (!confirm('Reset President portrait back to the default image?')) return;
+  if (!confirm('Reset Chairman portrait back to the default image?')) return;
   const defaultImg = 'images/president.jpg?v=2.0';
   if (typeof DataStore !== 'undefined' && DataStore.savePresidentImage) {
     DataStore.savePresidentImage(defaultImg);
@@ -4774,7 +4774,7 @@ window.resetPresidentImageToDefault = function () {
   }
 
   if (typeof showReceiptToast === 'function') {
-    showReceiptToast('✓ President portrait reset to default image.', 'info');
+    showReceiptToast('✓ Chairman portrait reset to default image.', 'info');
   }
 };
 
@@ -5387,9 +5387,9 @@ window.handleBulkTargetChange = function () {
   const dropzoneTitle = document.getElementById('bulkDropzoneTitle');
 
   if (target === 'leadership') {
-    if (formatDisp) formatDisp.innerHTML = '<code>Position, Name</code> (e.g. National President, Dr. Jude Okafor)';
+    if (formatDisp) formatDisp.innerHTML = '<code>Position, Name</code> (e.g. National Chairman, Dr. Jude Okafor)';
     if (textLabel) textLabel.textContent = 'Paste Leadership Records (Position, Name) — One per line:';
-    if (textInput) textInput.placeholder = 'National President, Dr. Jude Okafor\nVice President, Engr. Emeka Nwankwo\nFinancial Secretary, Engr. Ilo\nNational Treasurer, Dr. Chinwe Okonkwo\nGeneral Secretary, Barr. Tunde Balogun';
+    if (textInput) textInput.placeholder = 'National Chairman, Dr. Jude Okafor\nVice Chairman, Engr. Emeka Nwankwo\nFinancial Secretary, Engr. Ilo\nNational Treasurer, Dr. Chinwe Okonkwo\nGeneral Secretary, Barr. Tunde Balogun';
     if (btnL) btnL.style.display = 'inline-flex';
     if (btnM) btnM.style.display = 'none';
     if (dropzoneTitle) dropzoneTitle.textContent = 'Upload Leadership CSV (Position, Name)';

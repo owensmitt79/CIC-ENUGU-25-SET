@@ -274,7 +274,7 @@
               <div class="receipt-sig-script">Engr. Ilo N.C.</div>
             </div>
             <div class="receipt-sig-name">Engr. (Chief) Ilo N.C.</div>
-            <div class="receipt-sig-title">President, CIC Alumni 1995 Set</div>
+            <div class="receipt-sig-title">Chairman, CIC Alumni 1995 Set</div>
           </div>
 
           <div class="receipt-official-seal">

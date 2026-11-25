@@ -40,7 +40,7 @@ A member simply:
   * Narrative of brotherhood, history, vision, and mission.
   * 7 core commitments to alma mater growth, scholarship funding, and member welfare.
 * **Executive Leadership Directory**:
-  * Profile cards for President, Vice President, Secretary, Financial Secretary, Treasurer, PRO, and Welfare Officer.
+  * Profile cards for Chairman, Vice Chairman, Secretary, Financial Secretary, Treasurer, PRO, and Welfare Officer.
   * Interactive biographical reader modal for every executive.
 * **Development Projects & Initiatives**:
   * Live project funding progress bars (Target vs. Raised amounts, donor counters, funding percentage).

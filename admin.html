@@ -42,7 +42,7 @@
     <link rel="stylesheet"
       href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Outfit:wght@300;400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="css/style.css?v=5.2">
+  <link rel="stylesheet" href="css/style.css?v=5.3">
   <style>
     .admin-tab-btn {
       cursor: pointer !important;
@@ -2348,7 +2348,7 @@
                SUBSECTION 2: EXECUTIVE LEADERSHIP
                ========================================== -->
           <div id="adminLeadersSection">
-            <!-- Dedicated President Official Portrait Studio Card -->
+            <!-- Dedicated Chairman Official Portrait Studio Card -->
             <div class="admin-quick-upload-card"
               style="border: 2px solid var(--cic-blue-600); margin-bottom: 2rem; background: linear-gradient(135deg, rgba(255,255,255,1) 0%, rgba(240,245,255,0.7) 100%);">
               <div
@@ -2356,14 +2356,14 @@
                 <div>
                   <span class="section-badge"
                     style="background: rgba(43, 87, 151, 0.12); color: var(--cic-blue-700); font-size: 0.75rem; font-weight: 700;">
-                    OFFICE OF THE PRESIDENT &bull; PORTAL SPOTLIGHT
+                    OFFICE OF THE CHAIRMAN &bull; PORTAL SPOTLIGHT
                   </span>
                   <h4
                     style="font-family: var(--font-heading); color: var(--navy-900); font-size: 1.35rem; margin: 0.35rem 0 0.2rem 0;">
-                    President's Official Portrait Studio
+                    Chairman's Official Portrait Studio
                   </h4>
                   <p style="font-size: 0.88rem; color: var(--slate-600); margin: 0; max-width: 620px;">
-                    Set and update the official portrait of the Set President. This picture displays live on the
+                    Set and update the official portrait of the Set Chairman. This picture displays live on the
                     <strong>Homepage Message</strong>, the <strong>Leadership Page</strong>, and the <strong>One-Time
                       Welcome Pop-up</strong>.
                   </p>
@@ -2382,22 +2382,22 @@
 
               <div
                 style="display: grid; grid-template-columns: auto 1fr; gap: 1.75rem; align-items: center; background: var(--white); padding: 1.5rem; border-radius: var(--radius-lg); border: 1px solid var(--slate-200); box-shadow: 0 4px 12px rgba(0,0,0,0.03);">
-                <!-- Live Preview of President Portrait with Pill Badge -->
+                <!-- Live Preview of Chairman Portrait with Pill Badge -->
                 <div
                   style="position: relative; width: 140px; height: 180px; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 20px rgba(12,24,44,0.15); border: 1px solid var(--slate-200); background: #f1f5f9; flex-shrink: 0;">
-                  <img id="adminPresidentLivePreview" src="images/president.jpg?v=2.0" alt="President Official Portrait"
+                  <img id="adminPresidentLivePreview" src="images/president.jpg?v=2.0" alt="Chairman Official Portrait"
                     style="width: 100%; height: 100%; object-fit: cover; display: block;"
                     onerror="this.src='images/president.jpg?v=2.0'">
                   <div
                     style="position: absolute; bottom: 6px; left: 50%; transform: translateX(-50%); background: rgba(12,24,44,0.92); color: #fff; font-size: 0.55rem; font-weight: 800; letter-spacing: 0.06em; padding: 0.25rem 0.55rem; border-radius: 9999px; white-space: nowrap; pointer-events: none;">
-                    OFFICE OF THE PRESIDENT
+                    OFFICE OF THE CHAIRMAN
                   </div>
                 </div>
 
                 <!-- Upload & Controls -->
                 <div>
                   <label class="form-label" style="font-weight: 700; margin-bottom: 0.4rem; color: var(--navy-900);">
-                    Upload New President Portrait File
+                    Upload New Chairman Portrait File
                   </label>
                   <div style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: center; margin-bottom: 1rem;">
                     <label class="btn btn-primary"
@@ -2422,7 +2422,7 @@
                     </label>
                     <div style="display: flex; gap: 0.5rem; max-width: 540px;">
                       <input type="url" id="adminPresidentUrlInput" class="form-control"
-                        placeholder="https://.../president-photo.jpg" style="font-size: 0.85rem;"
+                        placeholder="https://.../chairman-photo.jpg" style="font-size: 0.85rem;"
                         oninput="handleAdminPresidentUrlInput(this.value)">
                       <button type="button" class="btn btn-outline-blue" onclick="saveAdminPresidentPhotoFromUrl()"
                         style="white-space: nowrap; font-weight: 700;">
@@ -2433,7 +2433,7 @@
 
                   <div id="adminPresidentSuccessMsg"
                     style="display: none; margin-top: 0.65rem; color: var(--emerald-600); font-weight: 700; font-size: 0.85rem;">
-                    ✓ President portrait updated successfully and live across all portals!
+                    ✓ Chairman portrait updated successfully and live across all portals!
                   </div>
                 </div>
               </div>
@@ -2469,8 +2469,11 @@
                       Executive Position / Office <span class="req" style="color: var(--danger);">*</span>
                     </label>
                     <input type="text" id="quickLeaderPosition" list="leadershipPositionsList" class="form-control"
-                      placeholder="e.g. National President" required style="font-weight: 600; height: 46px;">
+                      placeholder="e.g. National Chairman" required style="font-weight: 600; height: 46px;">
                     <datalist id="leadershipPositionsList">
+                      <option value="National Chairman">
+                      <option value="Class Chairman">
+                      <option value="Vice Chairman">
                       <option value="National President">
                       <option value="Vice President">
                       <option value="General Secretary">
@@ -2533,6 +2536,9 @@
                         class="req">*</span></label>
                     <select id="leaderPositionSelect" class="form-control" required
                       onchange="handleLeaderPositionChange()">
+                      <option value="National Chairman">National Chairman</option>
+                      <option value="Class Chairman">Class Chairman</option>
+                      <option value="Vice Chairman">Vice Chairman</option>
                       <option value="National President">National President</option>
                       <option value="Vice President">Vice President</option>
                       <option value="General Secretary">General Secretary</option>
@@ -3167,10 +3173,10 @@
   <!-- Scripts with Cache-Busting and Defer -->
   <script src="js/vendor/supabase.js"></script>
   <script src="js/supabase-client.js?v=5.0"></script>
-  <script src="js/data-api.js?v=5.2" defer></script>
-  <script src="js/data.js?v=5.2" defer></script>
-  <script src="js/receipt.js?v=5.2" defer></script>
-  <script src="js/admin.js?v=5.2" defer></script>
+  <script src="js/data-api.js?v=5.3" defer></script>
+  <script src="js/data.js?v=5.3" defer></script>
+  <script src="js/receipt.js?v=5.3" defer></script>
+  <script src="js/admin.js?v=5.3" defer></script>
 </body>
 
 </html>

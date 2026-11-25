@@ -2183,12 +2183,12 @@ function createWelcomeModalElement() {
           <div style="margin-bottom: 0.65rem;">
             <span style="font-size: 0.75rem; font-weight: 700; color: var(--slate-400); letter-spacing: 0.06em; text-transform: uppercase;">Class of 1995 &bull; C.I.C. Enugu</span>
           </div>
-          <h2 id="welcomeModalTitle" class="leadership-welcome-title">Message from the President</h2>
+          <h2 id="welcomeModalTitle" class="leadership-welcome-title">Message from the Chairman</h2>
           <div class="leadership-quote-block">
             "Welcome to the official digital portal of the College of the Immaculate Conception (CIC) Enugu, Class of 1995 Alumni Association. Established with a commitment to academic excellence, brotherhood, and the infrastructural advancement of our noble alma mater, the 1995 Set stands as a premier community of distinguished leaders. We empower our members to reconnect, fulfill statutory contributions, and foster a legacy of transformative development. Explore our portals and begin your path to an impactful, unified future with your gallant classmates."
           </div>
           <div class="leadership-signatory-title" style="margin-top: 1.25rem; margin-bottom: 1.5rem; font-size: 0.82rem; font-weight: 700; color: var(--cic-blue-700); letter-spacing: 0.06em; text-transform: uppercase;">
-            PRESIDENT, CIC ENUGU 1995 SET
+            CHAIRMAN, CIC ENUGU 1995 SET
           </div>
 
           <label class="welcome-dismiss-toggle" for="welcomeDontShowAgain" style="padding-top: 0.85rem; border-top: 1px solid var(--slate-100);">
@@ -2199,8 +2199,8 @@ function createWelcomeModalElement() {
 
         <div class="leadership-welcome-photo-col">
           <div class="leadership-photo-container">
-            <img src="${(typeof DataStore !== 'undefined' && DataStore.getPresidentImage) ? DataStore.getPresidentImage() : 'images/president.jpg'}" alt="President, CIC Alumni 1995 Set" class="president-portrait-img" width="380" height="460" loading="eager">
-            <div class="leadership-office-pill">OFFICE OF THE PRESIDENT</div>
+            <img src="${(typeof DataStore !== 'undefined' && DataStore.getPresidentImage) ? DataStore.getPresidentImage() : 'images/president.jpg'}" alt="Chairman, CIC Alumni 1995 Set" class="president-portrait-img" width="380" height="460" loading="eager">
+            <div class="leadership-office-pill">OFFICE OF THE CHAIRMAN</div>
           </div>
         </div>
       </div>

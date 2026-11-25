@@ -319,9 +319,17 @@ const DataStore = {
     }
   },
 
+  getChairmanImage() {
+    return this.getPresidentImage();
+  },
+
   getPresidentImage() {
     const config = this.getConfig();
     return (config && config.presidentImage) || 'images/president.jpg?v=2.0';
+  },
+
+  saveChairmanImage(imageUrl) {
+    return this.savePresidentImage(imageUrl);
   },
 
   savePresidentImage(imageUrl) {

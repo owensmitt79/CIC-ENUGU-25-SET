@@ -135,7 +135,7 @@ Eng ilo/
 * The 7 Pillars of Brotherhood: Alma Mater Rehabilitation, Indigent Student Scholarships, Teacher Excellence Grants, Member Welfare Safety Net, Mentorship Programs, Annual Reunion Assemblies, and Institutional Integrity.
 
 ### 5.3 Leadership Directory (`.html`)
-* Profiles of the Executive Council: President, Vice President, General Secretary, Financial Secretary, Treasurer, Public Relations Officer (PRO), and Welfare Officer.
+* Profiles of the Executive Council: Chairman, Vice Chairman, General Secretary, Financial Secretary, Treasurer, Public Relations Officer (PRO), and Welfare Officer.
 * Direct modal reader presenting executive profiles, professional backgrounds, and contact desk references.
 * Live synchronization with the administrative executive updates.
 
