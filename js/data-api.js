@@ -331,38 +331,152 @@
     },
 
     // -------------------------------------------------------------
-    // LEADERSHIP COUNCIL
+    // LEADERSHIP COUNCIL (SUPABASE DIRECT + REALTIME CLOUD)
     // -------------------------------------------------------------
     Leadership: {
       async getAll() {
-        return ApiClient.request('/leadership');
+        const sb = ApiClient.getSupabaseClient();
+        if (sb && typeof sb.from === 'function') {
+          try {
+            const { data, error } = await sb.from('leadership').select('*').order('display_order', { ascending: true });
+            if (!error && Array.isArray(data)) {
+              return {
+                status: 'success',
+                data: data.map(r => ({
+                  id: r.id,
+                  name: r.full_name,
+                  position: r.office,
+                  classYear: r.class_year || 'Class of 1995',
+                  bio: r.bio || '',
+                  photo: r.image_url || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80',
+                  phone: r.phone || '',
+                  email: r.email || '',
+                  displayOrder: r.display_order || 0,
+                  isPublished: r.is_published !== false
+                }))
+              };
+            }
+          } catch (e) {
+            console.warn('[ApiClient.Leadership] Supabase fetch error:', e.message);
+          }
+        }
+        return { status: 'success', data: [] };
       },
 
       async create(leaderData) {
-        return ApiClient.request('/leadership', {
-          method: 'POST',
-          body: leaderData
-        });
+        const sb = ApiClient.getSupabaseClient();
+        if (sb && typeof sb.from === 'function') {
+          try {
+            const payload = {
+              full_name: leaderData.name,
+              office: leaderData.position,
+              class_year: leaderData.classYear || 'Class of 1995',
+              bio: leaderData.bio || '',
+              image_url: leaderData.photo || '',
+              phone: leaderData.phone || '',
+              email: leaderData.email || '',
+              display_order: Number(leaderData.displayOrder || 0),
+              is_published: leaderData.isPublished !== false
+            };
+            if (leaderData.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(leaderData.id)) {
+              payload.id = leaderData.id;
+            }
+            const { data, error } = await sb.from('leadership').insert([payload]).select();
+            if (!error && data && data[0]) {
+              return {
+                status: 'success',
+                data: {
+                  id: data[0].id,
+                  name: data[0].full_name,
+                  position: data[0].office,
+                  classYear: data[0].class_year || 'Class of 1995',
+                  bio: data[0].bio || '',
+                  photo: data[0].image_url || leaderData.photo,
+                  phone: data[0].phone || '',
+                  email: data[0].email || '',
+                  displayOrder: data[0].display_order || 0,
+                  isPublished: data[0].is_published !== false
+                }
+              };
+            }
+            if (error) console.warn('[ApiClient.Leadership] Supabase insert error:', error.message);
+          } catch (e) {
+            console.warn('[ApiClient.Leadership] Supabase create exception:', e.message);
+          }
+        }
+        return { status: 'error' };
       },
 
       async update(id, leaderData) {
-        return ApiClient.request(`/leadership/${id}`, {
-          method: 'PUT',
-          body: leaderData
-        });
+        const sb = ApiClient.getSupabaseClient();
+        if (sb && typeof sb.from === 'function') {
+          try {
+            const payload = {
+              full_name: leaderData.name,
+              office: leaderData.position,
+              class_year: leaderData.classYear || 'Class of 1995',
+              bio: leaderData.bio || '',
+              image_url: leaderData.photo || '',
+              phone: leaderData.phone || '',
+              email: leaderData.email || '',
+              display_order: Number(leaderData.displayOrder || 0),
+              is_published: leaderData.isPublished !== false,
+              updated_at: new Date().toISOString()
+            };
+            const { data, error } = await sb.from('leadership').update(payload).eq('id', id).select();
+            if (!error) return { status: 'success', data };
+            if (error) console.warn('[ApiClient.Leadership] Supabase update error:', error.message);
+          } catch (e) {
+            console.warn('[ApiClient.Leadership] Supabase update exception:', e.message);
+          }
+        }
+        return { status: 'error' };
       },
 
       async delete(id) {
-        return ApiClient.request(`/leadership/${id}`, {
-          method: 'DELETE'
-        });
+        const sb = ApiClient.getSupabaseClient();
+        if (sb && typeof sb.from === 'function') {
+          try {
+            const { error } = await sb.from('leadership').delete().eq('id', id);
+            if (!error) return { status: 'success' };
+            if (error) console.warn('[ApiClient.Leadership] Supabase delete error:', error.message);
+          } catch (e) {
+            console.warn('[ApiClient.Leadership] Supabase delete exception:', e.message);
+          }
+        }
+        return { status: 'error' };
+      },
+
+      async syncAll(leaders) {
+        const sb = ApiClient.getSupabaseClient();
+        if (!sb || !Array.isArray(leaders) || leaders.length === 0) return;
+        try {
+          const rows = leaders.map(l => {
+            const row = {
+              full_name: l.name,
+              office: l.position,
+              class_year: l.classYear || 'Class of 1995',
+              bio: l.bio || '',
+              image_url: l.photo || '',
+              phone: l.phone || '',
+              email: l.email || '',
+              display_order: Number(l.displayOrder || 0),
+              is_published: l.isPublished !== false
+            };
+            if (l.id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(l.id)) {
+              row.id = l.id;
+            }
+            return row;
+          });
+          const { error } = await sb.from('leadership').upsert(rows);
+          if (error) console.warn('[ApiClient.Leadership.syncAll] Upsert error:', error.message);
+        } catch (e) {
+          console.warn('[ApiClient.Leadership.syncAll] Exception:', e.message);
+        }
       },
 
       async reorder(items) {
-        return ApiClient.request('/leadership/reorder', {
-          method: 'PUT',
-          body: { items }
-        });
+        return this.syncAll(items);
       }
     },
 

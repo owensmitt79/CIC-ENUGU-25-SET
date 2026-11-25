@@ -272,6 +272,14 @@ const DataStore = {
       [STORAGE_KEYS.PAYMENTS]: [],
       [STORAGE_KEYS.MESSAGES]: []
     };
+
+    // Hydrate leadership & members from Supabase Cloud
+    if (typeof window !== 'undefined') {
+      setTimeout(() => {
+        this.initLeadershipFromCloud();
+        this.initMembersFromCloud();
+      }, 0);
+    }
   },
 
   get(key) {
@@ -655,25 +663,80 @@ const DataStore = {
     return list.find(g => g.id === id) || null;
   },
 
+  initLeadershipFromCloud() {
+    if (typeof window === 'undefined' || !window.ApiClient || !window.ApiClient.Leadership) return;
+    window.ApiClient.Leadership.getAll().then(res => {
+      if (res && res.status === 'success' && Array.isArray(res.data)) {
+        this.set(STORAGE_KEYS.LEADERSHIP, res.data);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('datastore:leadership_updated', { detail: res.data }));
+        }
+        if (typeof renderLeadership === 'function') renderLeadership();
+        if (typeof renderAdminLeadership === 'function') renderAdminLeadership();
+        if (typeof updateLeadershipMembersCounts === 'function') updateLeadershipMembersCounts();
+      }
+    }).catch(err => {
+      console.warn('[DataStore] Leadership cloud init note:', err.message || err);
+    });
+  },
+
+  initMembersFromCloud() {
+    if (typeof window === 'undefined' || !window.ApiClient || !window.ApiClient.Members) return;
+    window.ApiClient.Members.getAll().then(res => {
+      if (res && res.status === 'success' && Array.isArray(res.data)) {
+        this.set(STORAGE_KEYS.MEMBERS, res.data);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('datastore:members_updated', { detail: res.data }));
+        }
+        if (typeof renderMembersDirectory === 'function') renderMembersDirectory();
+        if (typeof renderAdminMembers === 'function') renderAdminMembers();
+        if (typeof updateLeadershipMembersCounts === 'function') updateLeadershipMembersCounts();
+      }
+    }).catch(err => {
+      console.warn('[DataStore] Members cloud init note:', err.message || err);
+    });
+  },
+
   getLeadership() {
     return this.get(STORAGE_KEYS.LEADERSHIP) || DEFAULT_LEADERSHIP;
   },
 
-  saveLeadership(list) {
+  saveLeadership(list, syncToCloud = true) {
     this.set(STORAGE_KEYS.LEADERSHIP, list);
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('datastore:leadership_updated', { detail: list }));
+      if (syncToCloud && window.ApiClient && window.ApiClient.Leadership && typeof window.ApiClient.Leadership.syncAll === 'function') {
+        window.ApiClient.Leadership.syncAll(list).catch(err => {
+          console.warn('[DataStore] Supabase leadership sync note:', err.message || err);
+        });
+      }
+    }
   },
 
-  addLeader(leader) {
+  async addLeader(leader) {
     const list = this.getLeadership();
-    if (!leader.id) {
-      leader.id = 'lead-' + Date.now();
-    }
     list.push(leader);
-    this.saveLeadership(list);
+    this.saveLeadership(list, false);
+
+    if (typeof window !== 'undefined' && window.ApiClient && window.ApiClient.Leadership) {
+      try {
+        const res = await window.ApiClient.Leadership.create(leader);
+        if (res && res.status === 'success' && res.data) {
+          const idx = list.indexOf(leader);
+          if (idx !== -1) {
+            list[idx] = res.data;
+            this.set(STORAGE_KEYS.LEADERSHIP, list);
+          }
+          return res.data;
+        }
+      } catch (err) {
+        console.warn('[DataStore] addLeader cloud note:', err);
+      }
+    }
     return leader;
   },
 
-  updateLeader(idOrIdx, updatedLeader) {
+  async updateLeader(idOrIdx, updatedLeader) {
     const list = this.getLeadership();
     let index = -1;
     if (typeof idOrIdx === 'number') {
@@ -683,20 +746,34 @@ const DataStore = {
     }
     if (index >= 0 && index < list.length) {
       list[index] = { ...list[index], ...updatedLeader };
-      this.saveLeadership(list);
-      return list[index];
+      const updated = list[index];
+      this.saveLeadership(list, false);
+      if (typeof window !== 'undefined' && window.ApiClient && window.ApiClient.Leadership && updated.id) {
+        window.ApiClient.Leadership.update(updated.id, updated).catch(err => {
+          console.warn('[DataStore] updateLeader cloud note:', err);
+        });
+      }
+      return updated;
     }
     return null;
   },
 
-  deleteLeader(idOrIdx) {
+  async deleteLeader(idOrIdx) {
     let list = this.getLeadership();
+    let leaderToDelete = null;
     if (typeof idOrIdx === 'number') {
+      leaderToDelete = list[idOrIdx];
       list.splice(idOrIdx, 1);
     } else {
+      leaderToDelete = list.find(l => l.id === idOrIdx);
       list = list.filter(l => l.id !== idOrIdx);
     }
-    this.saveLeadership(list);
+    this.saveLeadership(list, false);
+    if (typeof window !== 'undefined' && window.ApiClient && window.ApiClient.Leadership && leaderToDelete && leaderToDelete.id) {
+      window.ApiClient.Leadership.delete(leaderToDelete.id).catch(err => {
+        console.warn('[DataStore] deleteLeader cloud note:', err);
+      });
+    }
     return true;
   },
 

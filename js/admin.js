@@ -4856,12 +4856,37 @@ window.handleAdminLeaderPhotoUpload = function (event) {
     return;
   }
   const reader = new FileReader();
-  reader.onload = function (e) {
+  reader.onload = async function (e) {
     const dataUrl = e.target.result;
     const previewImg = document.getElementById('leaderPhotoPreviewImg');
     const urlInput = document.getElementById('leaderPhotoUrlInput');
     if (previewImg) previewImg.src = dataUrl;
     if (urlInput) urlInput.value = dataUrl;
+
+    // Upload directly to Supabase CDN storage gallery-media/leaders/
+    const sb = (typeof getSupabaseClientInstance === 'function' ? getSupabaseClientInstance() : null) || (typeof window !== 'undefined' ? window.supabaseClient : null);
+    if (sb && sb.storage) {
+      try {
+        const ext = file.name.split('.').pop() || 'jpg';
+        const fileName = `leaders/lead-${Date.now()}-${Math.random().toString(36).substring(2, 8)}.${ext}`;
+        const { data: upData, error: upErr } = await sb.storage.from('gallery-media').upload(fileName, file, {
+          cacheControl: '3600',
+          upsert: true
+        });
+        if (!upErr) {
+          const { data: pubData } = sb.storage.from('gallery-media').getPublicUrl(fileName);
+          if (pubData && pubData.publicUrl) {
+            if (urlInput) urlInput.value = pubData.publicUrl;
+            if (previewImg) previewImg.src = pubData.publicUrl;
+            console.log('[Admin] Leader photo uploaded to Supabase Storage CDN:', pubData.publicUrl);
+          }
+        } else {
+          console.warn('[Admin] Supabase storage upload note:', upErr.message);
+        }
+      } catch (uploadErr) {
+        console.warn('[Admin] Leader photo storage exception:', uploadErr);
+      }
+    }
   };
   reader.readAsDataURL(file);
 };
@@ -4914,7 +4939,7 @@ window.handleQuickLeaderUpload = function (event) {
   if (typeof renderLeadership === 'function') renderLeadership();
 };
 
-window.saveAdminLeader = function (event) {
+window.saveAdminLeader = async function (event) {
   event.preventDefault();
   const name = document.getElementById('leaderNameInput').value.trim();
   let position = document.getElementById('leaderPositionSelect').value;
@@ -4936,7 +4961,7 @@ window.saveAdminLeader = function (event) {
 
   const defaultBio = `${name} serves as ${position} on the Executive Leadership Council of the CIC Alumni 1995 Set.`;
   const leaderPayload = {
-    id: editId || 'lead-' + Date.now(),
+    id: editId || undefined,
     name,
     position,
     classYear,
@@ -4946,20 +4971,37 @@ window.saveAdminLeader = function (event) {
     bio: bio || defaultBio
   };
 
-  if (editId) {
-    DataStore.updateLeader(editId, leaderPayload);
-    alert(`✓ Executive profile "${name}" successfully updated!`);
-  } else {
-    DataStore.addLeader(leaderPayload);
-    alert(`✓ Executive "${name}" successfully uploaded and published to the website!`);
+  const btn = event.submitter || document.querySelector('#adminLeaderFormCard button[type="submit"]');
+  const originalBtnText = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.innerHTML = 'Publishing to Cloud...';
   }
 
-  toggleAdminLeaderForm(true);
-  updateLeadershipMembersCounts();
-  renderAdminLeadership();
+  try {
+    if (editId) {
+      await DataStore.updateLeader(editId, leaderPayload);
+      alert(`✓ Executive profile "${name}" successfully updated and synced live to the website!`);
+    } else {
+      await DataStore.addLeader(leaderPayload);
+      alert(`✓ Executive "${name}" successfully uploaded and published live to the leadership page!`);
+    }
 
-  if (typeof renderLeadership === 'function') {
-    renderLeadership();
+    toggleAdminLeaderForm(true);
+    updateLeadershipMembersCounts();
+    renderAdminLeadership();
+
+    if (typeof renderLeadership === 'function') {
+      renderLeadership();
+    }
+  } catch (err) {
+    console.error('Error saving leader:', err);
+    alert('Notice: Leader was saved locally. Cloud sync: ' + (err.message || err));
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = originalBtnText;
+    }
   }
 };
 

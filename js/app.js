@@ -1,3 +1,24 @@
+// Realtime subscription for Executive Leadership
+let isLeadershipRealtimeSubscribed = false;
+function initLeadershipRealtimeSubscription() {
+  if (isLeadershipRealtimeSubscribed) return;
+  const sb = (typeof getSupabaseClientInstance === 'function' ? getSupabaseClientInstance() : null) || (typeof window !== 'undefined' ? window.supabaseClient : null);
+  if (!sb || typeof sb.channel !== 'function') return;
+
+  isLeadershipRealtimeSubscribed = true;
+  try {
+    sb.channel('public-leadership-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'leadership' }, () => {
+        if (typeof DataStore !== 'undefined' && typeof DataStore.initLeadershipFromCloud === 'function') {
+          DataStore.initLeadershipFromCloud();
+        }
+      })
+      .subscribe();
+  } catch (err) {
+    console.warn('[Realtime] Leadership subscription note:', err.message || err);
+  }
+}
+
 /**
  * High Alumni Association - Public Web Portal & Payment Workflow Engine
  * Provides zero-login payments, dynamic dues calculation, instant digital receipts,
@@ -117,6 +138,7 @@ function initPortalApp() {
 
   // Render initial page contents
   renderLeadership();
+  initLeadershipRealtimeSubscription();
   renderEvents();
   renderProjects();
   renderNews();
@@ -2016,6 +2038,7 @@ function syncFrontendData(key) {
   }
   if (!key || key.includes('leadership') || key.includes('president') || key.includes('sync')) {
     if (typeof renderLeadership === 'function') renderLeadership();
+  initLeadershipRealtimeSubscription();
     syncPresidentImages();
   }
   if (!key || key.includes('event') || key.includes('sync')) {
