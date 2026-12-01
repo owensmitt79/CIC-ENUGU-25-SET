@@ -1131,6 +1131,11 @@ function renderCategoryCards() {
         paymentState.categoryId = cat.id;
         paymentState.categoryName = cat.name;
         paymentState.categoryType = cat.type;
+        if (cat.type !== 'monthly') {
+          paymentState.selectedMonths = [];
+        } else if (!paymentState.selectedMonths || paymentState.selectedMonths.length === 0) {
+          paymentState.selectedMonths = ['January', 'February', 'March'];
+        }
         if (cat.type === 'fixed') {
           paymentState.totalAmount = Number(cat.baseAmount || 0);
         } else if (cat.type === 'custom') {
@@ -1447,7 +1452,7 @@ function recordConfirmedPayment(forcedRef = null, gatewayTrxRef = null, gatewayN
     email: paymentState.email,
     classYear: paymentState.classYear || 'Class of 1995',
     paymentType: paymentState.categoryName,
-    selectedMonths: paymentState.selectedMonths || [],
+    selectedMonths: paymentState.categoryType === 'monthly' ? (paymentState.selectedMonths || []) : [],
     amount: paymentState.totalAmount,
     gateway: effectiveGateway,
     channel: effectiveChannel,
@@ -1627,7 +1632,7 @@ async function executeCheckoutPayment() {
       { display_name: "Phone Number", variable_name: "phone_number", value: paymentState.phone },
       { display_name: "Class Year", variable_name: "class_year", value: paymentState.classYear || 'Class of 1995' },
       { display_name: "Payment Category", variable_name: "payment_category", value: paymentState.categoryName },
-      { display_name: "Selected Months", variable_name: "selected_months", value: (paymentState.selectedMonths || []).join(', ') || 'N/A' },
+      { display_name: "Selected Months", variable_name: "selected_months", value: paymentState.categoryType === 'monthly' ? ((paymentState.selectedMonths || []).join(', ') || 'N/A') : 'N/A' },
       { display_name: "Target Project", variable_name: "target_project", value: paymentState.targetProjectId || 'General' }
     ]
   };

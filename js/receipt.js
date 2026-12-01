@@ -145,11 +145,15 @@
     const dateFormatted = formatReceiptDate(record.date);
 
     // Check if this payment is strictly for Monthly Dues
+    const hasExplicitNonMonthlyType = Boolean(
+      (record.categoryType && String(record.categoryType).toLowerCase().trim() !== 'monthly') ||
+      (record.paymentType && !String(record.paymentType).toLowerCase().includes('monthly'))
+    );
     const isMonthlyDues = Boolean(
       (record.categoryType && String(record.categoryType).toLowerCase().trim() === 'monthly') ||
       (record.categoryId && String(record.categoryId).toLowerCase().trim() === 'monthly_dues') ||
       (record.paymentType && String(record.paymentType).toLowerCase().trim() === 'monthly dues') ||
-      (record.selectedMonths && Array.isArray(record.selectedMonths) && record.selectedMonths.length > 0)
+      (!hasExplicitNonMonthlyType && record.selectedMonths && Array.isArray(record.selectedMonths) && record.selectedMonths.length > 0)
     );
 
     // Selected Months Pills (Shown strictly for Monthly Dues)
@@ -271,9 +275,9 @@
         <div class="receipt-signatures-grid">
           <div class="receipt-sig-item">
             <div class="receipt-sig-line">
-              <div class="receipt-sig-script">Engr. Ilo N.C.</div>
+              <div class="receipt-sig-script">Engr Prof ILO, S.F</div>
             </div>
-            <div class="receipt-sig-name">Engr. (Chief) Ilo N.C.</div>
+            <div class="receipt-sig-name">Engr Prof ILO, S.F</div>
             <div class="receipt-sig-title">Chairman, CIC Alumni 1995 Set</div>
           </div>
 
@@ -286,10 +290,10 @@
 
           <div class="receipt-sig-item" style="text-align: right;">
             <div class="receipt-sig-line" style="margin-left: auto;">
-              <div class="receipt-sig-script">Finance Sec.</div>
+              <div class="receipt-sig-script">UDOYE, I.</div>
             </div>
-            <div class="receipt-sig-name">Financial Secretariat</div>
-            <div class="receipt-sig-title">Office of the National Treasurer</div>
+            <div class="receipt-sig-name">UDOYE, I.</div>
+            <div class="receipt-sig-title">Treasurer, CIC Alumni 1995 Set</div>
           </div>
         </div>
 
@@ -556,7 +560,18 @@
     .receipt-verification-text { font-size: 0.72rem; color: #64748b; max-width: 340px; }
     .motto-tag { display: inline-block; background: #e0e7ff; color: #3730a3; padding: 2px 8px; border-radius: 4px; font-weight: 800; font-size: 0.7rem; }
     .legal-note { font-size: 0.68rem; color: #64748b; margin-top: 2px; }
-    @media print { body { padding: 0; background: #fff; } .digital-receipt-box { box-shadow: none; border-color: #000; } }
+    @page { size: A4 portrait; margin: 8mm; }
+    @media print {
+      body { padding: 0; margin: 0; background: #fff; }
+      .digital-receipt-box { box-shadow: none; border-color: #000; padding: 1.15rem 1.35rem; page-break-inside: avoid; break-inside: avoid; }
+      .receipt-header { padding-bottom: 0.7rem; margin-bottom: 0.85rem; }
+      .receipt-grid-meta { grid-template-columns: repeat(2, 1fr) !important; gap: 0.55rem 0.9rem; padding: 0.7rem 0.9rem; margin-bottom: 0.85rem; }
+      .receipt-table { margin-bottom: 0.75rem; }
+      .receipt-table th, .receipt-table td { padding: 0.5rem 0.75rem; }
+      .receipt-amount-words-box { padding: 0.5rem 0.75rem; margin-bottom: 0.85rem; }
+      .receipt-signatures-grid { grid-template-columns: 1fr auto 1fr !important; margin-bottom: 0.85rem; }
+      .receipt-footer-row { padding-top: 0.7rem; }
+    }
   </style>
 </head>
 <body>
