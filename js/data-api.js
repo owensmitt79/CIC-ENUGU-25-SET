@@ -19,7 +19,7 @@
     try {
       if (typeof localStorage !== 'undefined') {
         const customUrl = localStorage.getItem('cic_backend_url');
-        if (customUrl && typeof customUrl === 'string' && customUrl.trim()) {
+        if (customUrl && typeof customUrl === 'string' && customUrl.trim() && !/localhost|127\.0\.0\.1/i.test(customUrl)) {
           const trimmed = customUrl.trim().replace(/\/$/, '');
           return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
         }
@@ -489,7 +489,7 @@
         if (sb && typeof sb.from === 'function') {
           try {
             const { data, error } = await sb.from('payment_categories').select('*').order('created_at', { ascending: true });
-            if (!error && Array.isArray(data) && data.length > 0) {
+            if (!error && Array.isArray(data)) {
               return {
                 status: 'success',
                 data: data.map(r => ({
@@ -576,20 +576,42 @@
 
       async syncAll(cats) {
         const sb = ApiClient.getSupabaseClient();
-        if (!sb || !Array.isArray(cats) || cats.length === 0) return;
+        if (!sb) return { ok: false, error: 'Supabase client unavailable' };
+        for (const c of (cats || [])) {
+          if (!c || !c.id || !c.name) return { ok: false, error: 'Category is missing an id or title' };
+          if (String(c.id).length > 50) return { ok: false, error: `Identifier "${c.id}" exceeds 50 characters` };
+        }
         try {
-          const rows = cats.map(c => ({
-            id: c.id,
-            name: c.name,
-            type: c.type || 'custom',
-            base_amount: Number(c.baseAmount || 0),
-            description: c.description || '',
-            is_active: c.active !== false
-          }));
-          const { error } = await sb.from('payment_categories').upsert(rows);
-          if (error) console.warn('[ApiClient.Categories.syncAll] Upsert error:', error.message);
+          // 1. Delete cloud rows that no longer exist in the admin list
+          const ids = (cats || []).map(c => c.id);
+          const delQuery = ids.length > 0
+            ? sb.from('payment_categories').delete().not('id', 'in', `(${ids.map(i => '"' + String(i).replace(/"/g, '') + '"').join(',')})`)
+            : sb.from('payment_categories').delete().not('id', 'is', null);
+          const { error: delError } = await delQuery;
+          if (delError) {
+            // FK protection: a category still referenced by payments cannot be deleted; skip and continue
+            console.warn('[ApiClient.Categories.syncAll] Delete removed rows note:', delError.message);
+          }
+          // 2. Upsert current rows
+          if (ids.length > 0) {
+            const rows = cats.map(c => ({
+              id: c.id,
+              name: c.name,
+              type: c.type || 'custom',
+              base_amount: Number(c.baseAmount || 0),
+              description: c.description || '',
+              is_active: c.active !== false
+            }));
+            const { error } = await sb.from('payment_categories').upsert(rows);
+            if (error) {
+              console.warn('[ApiClient.Categories.syncAll] Upsert error:', error.message);
+              return { ok: false, error: error.message || 'Upsert failed' };
+            }
+          }
+          return { ok: true };
         } catch (e) {
           console.warn('[ApiClient.Categories.syncAll] Exception:', e.message);
+          return { ok: false, error: e.message || String(e) };
         }
       },
 
@@ -864,10 +886,19 @@
             }
           } catch (_) {}
 
-          // Sync Categories
+          // Sync Categories (retry once on transient failure)
           try {
-            const catRes = await this.Categories.getAll();
-            if (catRes?.data && Array.isArray(catRes.data) && catRes.data.length > 0 && typeof window.DataStore?.saveCategories === 'function') {
+            let catRes = null;
+            for (let attempt = 0; attempt < 2; attempt++) {
+              try {
+                const r = await this.Categories.getAll();
+                if (r && Array.isArray(r.data)) { catRes = r; break; }
+              } catch (e) {
+                if (attempt === 1) throw e;
+              }
+              await new Promise(res => setTimeout(res, 1200));
+            }
+            if (catRes && Array.isArray(catRes.data) && typeof window.DataStore?.saveCategories === 'function') {
               window.DataStore.saveCategories(catRes.data, false);
               supabaseSynced = true;
             }
@@ -893,7 +924,7 @@
         if (supabaseSynced && typeof window !== 'undefined') {
           window.dispatchEvent(new CustomEvent('datastore:synced'));
         }
-        return false;
+        return Boolean(supabaseSynced);
       }
 
       if (typeof window !== 'undefined' && window._CIC_DEBUG) console.log(`⚡ Render backend connected (${this.baseUrl}). Synchronizing LocalStorage cache with database...`);

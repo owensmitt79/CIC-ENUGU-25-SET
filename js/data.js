@@ -137,8 +137,8 @@ const STORAGE_KEYS = {
 const DEFAULT_CONFIG = {
   associationName: 'CIC ALUMNI 1995 SET',
   slogan: 'Connecting the Past. Building the Future.',
-  backendUrl: 'http://localhost:5050',
-  apiUrl: 'http://localhost:5050/api',
+  backendUrl: '',
+  apiUrl: '',
   monthlyDuesRate: 5000,
   activeGateway: 'Paystack', // 'Paystack' | 'Flutterwave' | 'Monnify' | 'Remita'
   gatewayMode: 'Live Mode',
@@ -315,16 +315,18 @@ const DataStore = {
   saveConfig(cfg, syncToCloud = true) {
     this.set(STORAGE_KEYS.CONFIG, cfg);
     if (typeof window !== 'undefined') {
-      if (window.ApiClient && cfg && cfg.backendUrl) {
+      if (window.ApiClient && cfg && cfg.backendUrl && !/localhost|127.0.0.1/i.test(cfg.backendUrl)) {
         window.ApiClient.setBaseUrl(cfg.backendUrl);
       }
       window.dispatchEvent(new CustomEvent('datastore:config_updated', { detail: cfg }));
       if (syncToCloud && window.ApiClient && window.ApiClient.Config && typeof window.ApiClient.Config.update === 'function') {
-        window.ApiClient.Config.update(cfg).catch(err => {
+        return window.ApiClient.Config.update(cfg).catch(err => {
           console.warn('[DataStore] Supabase config sync note:', err.message || err);
+          return { status: 'error', message: err.message || String(err) };
         });
       }
     }
+    return Promise.resolve({ status: 'success' });
   },
 
   getChairmanImage() {
@@ -352,16 +354,9 @@ const DataStore = {
 
   getCategories() {
     let cats = this.get(STORAGE_KEYS.CATEGORIES);
-    const REMOVED_CATEGORY_IDS = ['annual_dues', 'development_levy', 'event_registration', 'reunion_fee', 'special_levy'];
-    if (!cats || !Array.isArray(cats) || cats.length === 0) {
+    if (!Array.isArray(cats)) {
       cats = JSON.parse(JSON.stringify(DEFAULT_CATEGORIES));
       this.set(STORAGE_KEYS.CATEGORIES, cats);
-    } else {
-      const filtered = cats.filter(c => !REMOVED_CATEGORY_IDS.includes(c.id));
-      if (filtered.length !== cats.length) {
-        cats = filtered;
-        this.set(STORAGE_KEYS.CATEGORIES, cats);
-      }
     }
     return cats;
   },
@@ -381,11 +376,13 @@ const DataStore = {
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('datastore:categories_updated', { detail: cats }));
       if (syncToCloud && window.ApiClient && window.ApiClient.Categories && typeof window.ApiClient.Categories.syncAll === 'function') {
-        window.ApiClient.Categories.syncAll(cats).catch(err => {
+        return window.ApiClient.Categories.syncAll(cats).catch(err => {
           console.warn('[DataStore] Supabase categories sync note:', err.message || err);
+          return { ok: false, error: err.message || String(err) };
         });
       }
     }
+    return Promise.resolve({ ok: true });
   },
 
   getPayments() {

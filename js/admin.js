@@ -194,6 +194,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
+  // Refresh the Categories UI whenever the DataStore categories change (initial cloud sync, realtime, saves)
+  window.addEventListener('datastore:categories_updated', () => {
+    try {
+      if (typeof renderAdminCategories === 'function') renderAdminCategories();
+      if (typeof renderDuesCategoryChips === 'function') renderDuesCategoryChips();
+      const catFilter = document.getElementById('adminCategoryFilter');
+      if (catFilter) {
+        const current = catFilter.value;
+        const categories = DataStore.getCategories() || [];
+        catFilter.innerHTML = '<option value="ALL">All Categories &amp; Dues</option>' +
+          categories.map(c => '<option value="' + String(c.name).replace(/"/g, '&quot;') + '">' + String(c.name).replace(/</g, '&lt;') + '</option>').join('');
+        if (Array.from(catFilter.options).some(o => o.value === current)) catFilter.value = current;
+      }
+    } catch (_) {}
+  });
+
   // Admin Logout
   const logoutBtns = document.querySelectorAll('.btn-admin-logout');
   logoutBtns.forEach(btn => {
@@ -238,26 +254,35 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       const newRate = parseInt(document.getElementById('adminMonthlyDuesInput').value, 10);
       if (newRate > 0) {
-        const cfg = DataStore.getConfig();
-        cfg.monthlyDuesRate = newRate;
-        DataStore.saveConfig(cfg);
+        (async () => {
+          const cfg = DataStore.getConfig();
+          cfg.monthlyDuesRate = newRate;
+          const cfgRes = await DataStore.saveConfig(cfg);
+          if (cfgRes && cfgRes.status === 'error') {
+            alert('Could not save the dues rate to the cloud database: ' + (cfgRes.message || 'Unknown error'));
+            return;
+          }
 
-        // Update category baseAmount as well
-        const cats = DataStore.getCategories();
-        const mCat = cats.find(c => c.id === 'monthly_dues');
-        if (mCat) {
-          mCat.baseAmount = newRate;
-          DataStore.saveCategories(cats);
-        }
+          // Update category baseAmount as well
+          const cats = DataStore.getCategories();
+          const mCat = cats.find(c => c.id === 'monthly_dues');
+          if (mCat) {
+            mCat.baseAmount = newRate;
+            const syncRes = await DataStore.saveCategories(cats);
+            if (syncRes && syncRes.ok === false) {
+              alert('Dues rate saved, but the Monthly Dues category could not be updated: ' + (syncRes.error || 'Unknown error'));
+            }
+          }
 
-        alert(`Monthly Dues rate successfully updated to ₦${newRate.toLocaleString()} / Month!`);
-        loadAdminDashboardData();
-        renderAdminMonthlyDuesTable();
+          alert(`Monthly Dues rate successfully updated to ₦${newRate.toLocaleString()} / Month!`);
+          loadAdminDashboardData();
+          renderAdminMonthlyDuesTable();
 
-        // Update public view
-        if (typeof updateAmountConfigView === 'function') {
-          updateAmountConfigView();
-        }
+          // Update public view
+          if (typeof updateAmountConfigView === 'function') {
+            updateAmountConfigView();
+          }
+        })();
       }
     });
   }
@@ -1372,7 +1397,34 @@ window.handleCatAmountInput = function (val) {
   }
 };
 
-window.saveCategoryForm = function (event) {
+async function refreshCategoriesFromCloud() {
+  try {
+    if (window.ApiClient?.Categories?.getAll) {
+      const fresh = await window.ApiClient.Categories.getAll();
+      if (fresh && Array.isArray(fresh.data)) {
+        DataStore.saveCategories(fresh.data, false);
+        return true;
+      }
+    }
+  } catch (_) {}
+  return false;
+}
+
+function reportCloudSaveError(error) {
+  const msg = 'Could not save to the cloud database: ' + (error || 'Unknown error') + '\nYour change was NOT applied. Please check your connection and try again.';
+  if (typeof showReceiptToast === 'function') {
+    showReceiptToast('✗ ' + msg, 'error');
+  } else {
+    alert(msg);
+  }
+  refreshCategoriesFromCloud().then(() => {
+    renderAdminCategories();
+    renderDuesCategoryChips();
+    if (typeof filterAndRenderPaymentsTable === 'function') filterAndRenderPaymentsTable();
+  });
+}
+
+window.saveCategoryForm = async function (event) {
   if (event) event.preventDefault();
 
   const origId = (document.getElementById('catFormOriginalId').value || '').trim();
@@ -1390,36 +1442,47 @@ window.saveCategoryForm = function (event) {
   if (!id) {
     id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_');
   }
+  if (id.length > 50) {
+    alert('The Internal Code / Identifier must be 50 characters or fewer (currently ' + id.length + '). Please shorten it.');
+    return;
+  }
 
-  const cats = DataStore.getCategories();
+  let cats = DataStore.getCategories();
 
   if (origId) {
-    // Updating existing
-    const existingIdx = cats.findIndex(c => c.id === origId);
-    if (existingIdx !== -1) {
-      const oldName = cats[existingIdx].name;
-      cats[existingIdx] = {
-        ...cats[existingIdx],
-        name,
-        type,
-        baseAmount,
-        description,
-        active
-      };
+    let existingIdx = cats.findIndex(c => c.id === origId);
+    if (existingIdx === -1) {
+      // The list was stale (not yet hydrated from cloud) – refresh first, then retry once
+      await refreshCategoriesFromCloud();
+      cats = DataStore.getCategories();
+      existingIdx = cats.findIndex(c => c.id === origId);
+    }
+    if (existingIdx === -1) {
+      reportCloudSaveError('category "' + origId + '" could not be found in the database');
+      return;
+    }
+    const oldName = cats[existingIdx].name;
+    cats[existingIdx] = {
+      ...cats[existingIdx],
+      name,
+      type,
+      baseAmount,
+      description,
+      active
+    };
 
-      // Keep historical payment types linked if name changed
-      if (oldName && oldName !== name) {
-        const payments = DataStore.getPayments();
-        let changed = false;
-        payments.forEach(p => {
-          if (p.paymentType === oldName) {
-            p.paymentType = name;
-            changed = true;
-          }
-        });
-        if (changed) {
-          DataStore.set(STORAGE_KEYS.PAYMENTS, payments);
+    // Keep historical payment types linked if name changed
+    if (oldName && oldName !== name) {
+      const payments = DataStore.getPayments();
+      let changed = false;
+      payments.forEach(p => {
+        if (p.paymentType === oldName) {
+          p.paymentType = name;
+          changed = true;
         }
+      });
+      if (changed) {
+        DataStore.set(STORAGE_KEYS.PAYMENTS, payments);
       }
     }
   } else {
@@ -1440,11 +1503,10 @@ window.saveCategoryForm = function (event) {
     });
   }
 
-  DataStore.saveCategories(cats, true);
-  if (origId && window.ApiClient?.Categories?.update) {
-    window.ApiClient.Categories.update(origId, { name, type, baseAmount, description, active });
-  } else if (!origId && window.ApiClient?.Categories?.create) {
-    window.ApiClient.Categories.create({ id: (cats.find(c => c.name === name) || {}).id || id, name, type, baseAmount, description, active });
+  const syncRes = await DataStore.saveCategories(cats, true);
+  if (!syncRes || syncRes.ok === false) {
+    reportCloudSaveError(syncRes && syncRes.error);
+    return;
   }
 
   closeCategoryModal();
@@ -1460,17 +1522,21 @@ window.saveCategoryForm = function (event) {
   }
 
   if (typeof showReceiptToast === 'function') {
-    showReceiptToast(`✓ Dues item "${name}" updated & synced with Supabase Cloud!`, 'success');
+    showReceiptToast(`✓ Dues item "${name}" saved to Supabase Cloud!`, 'success');
   }
 };
 
 /**
  * 1-Click Fast Rename for any Dues Stream
  */
-window.renameCategoryQuick = function (catId) {
+window.renameCategoryQuick = async function (catId) {
   const cats = DataStore.getCategories();
   const cat = cats.find(c => c.id === catId);
-  if (!cat) return;
+  if (!cat) {
+    await refreshCategoriesFromCloud();
+    if (typeof showReceiptToast === 'function') showReceiptToast('Category list was out of date – refreshed from cloud. Please try again.', 'info');
+    return;
+  }
 
   const newName = prompt(`Enter new title for "${cat.name}":`, cat.name);
   if (!newName || !newName.trim() || newName.trim() === cat.name) return;
@@ -1492,9 +1558,10 @@ window.renameCategoryQuick = function (catId) {
     DataStore.set(STORAGE_KEYS.PAYMENTS, payments);
   }
 
-  DataStore.saveCategories(cats, true);
-  if (window.ApiClient?.Categories?.update) {
-    window.ApiClient.Categories.update(cat.id, cat);
+  const syncRes = await DataStore.saveCategories(cats, true);
+  if (!syncRes || syncRes.ok === false) {
+    reportCloudSaveError(syncRes && syncRes.error);
+    return;
   }
 
   renderAdminCategories();
@@ -1509,10 +1576,14 @@ window.renameCategoryQuick = function (catId) {
 /**
  * 1-Click Fast Price / Rate Adjustment for any Dues Stream
  */
-window.changeCategoryPriceQuick = function (catId) {
+window.changeCategoryPriceQuick = async function (catId) {
   const cats = DataStore.getCategories();
   const cat = cats.find(c => c.id === catId);
-  if (!cat) return;
+  if (!cat) {
+    await refreshCategoriesFromCloud();
+    if (typeof showReceiptToast === 'function') showReceiptToast('Category list was out of date – refreshed from cloud. Please try again.', 'info');
+    return;
+  }
 
   const currentPrice = Number(cat.baseAmount || 0);
   const isCustom = cat.type === 'custom';
@@ -1541,9 +1612,10 @@ window.changeCategoryPriceQuick = function (catId) {
     DataStore.saveConfig(config, true);
   }
 
-  DataStore.saveCategories(cats, true);
-  if (window.ApiClient?.Categories?.update) {
-    window.ApiClient.Categories.update(cat.id, cat);
+  const syncRes = await DataStore.saveCategories(cats, true);
+  if (!syncRes || syncRes.ok === false) {
+    reportCloudSaveError(syncRes && syncRes.error);
+    return;
   }
 
   renderAdminCategories();
@@ -1561,17 +1633,21 @@ window.changeCategoryPriceQuick = function (catId) {
 /**
  * Unrestricted Delete for ANY Dues item
  */
-window.deleteCategory = function (catId) {
+window.deleteCategory = async function (catId) {
   const cats = DataStore.getCategories();
   const cat = cats.find(c => c.id === catId);
-  if (!cat) return;
+  if (!cat) {
+    await refreshCategoriesFromCloud();
+    return;
+  }
 
   const confirmMsg = `Are you sure you want to delete "${cat.name}"?\n\nThis will remove it completely from the payment portal and admin manager.`;
   if (confirm(confirmMsg)) {
     const updated = cats.filter(c => c.id !== catId);
-    DataStore.saveCategories(updated, true);
-    if (window.ApiClient?.Categories?.delete) {
-      window.ApiClient.Categories.delete(catId);
+    const syncRes = await DataStore.saveCategories(updated, true);
+    if (!syncRes || syncRes.ok === false) {
+      reportCloudSaveError(syncRes && syncRes.error);
+      return;
     }
     renderAdminCategories();
     renderDuesCategoryChips();
@@ -1601,9 +1677,14 @@ window.viewCategoryPayersInLedger = function (catName) {
   }, 100);
 };
 
-window.resetDefaultCategories = function () {
+window.resetDefaultCategories = async function () {
   if (confirm('Are you sure you want to reset all payment categories to the association standard defaults?\n\nCustom categories will be replaced with the 10 approved general assembly dues streams.')) {
-    DataStore.resetCategories();
+    const cats = DataStore.getDefaultCategories();
+    const syncRes = await DataStore.saveCategories(cats, true);
+    if (!syncRes || syncRes.ok === false) {
+      reportCloudSaveError(syncRes && syncRes.error);
+      return;
+    }
     renderAdminCategories();
     renderDuesCategoryChips();
     if (typeof showReceiptToast === 'function') {
@@ -1612,7 +1693,7 @@ window.resetDefaultCategories = function () {
   }
 };
 
-window.clearAllCategories = function () {
+window.clearAllCategories = async function () {
   const cats = DataStore.getCategories();
   if (!cats || cats.length === 0) {
     if (typeof showReceiptToast === 'function') {
@@ -1622,7 +1703,11 @@ window.clearAllCategories = function () {
   }
   const confirmMsg = `Are you sure you want to delete all ${cats.length} dues and payment categories from the manager?\n\nThis will remove them completely from the payment portal and admin manager.`;
   if (confirm(confirmMsg)) {
-    DataStore.saveCategories([]);
+    const syncRes = await DataStore.saveCategories([], true);
+    if (!syncRes || syncRes.ok === false) {
+      reportCloudSaveError(syncRes && syncRes.error);
+      return;
+    }
     renderAdminCategories();
     renderDuesCategoryChips();
     if (typeof filterAndRenderPaymentsTable === 'function') filterAndRenderPaymentsTable();
