@@ -377,71 +377,6 @@
       transition: width 0.45s ease;
       min-width: 0;
     }
-    .donor-bars-card {
-      background: var(--white, #fff);
-      border: 1px solid var(--slate-200, #e2e8f0);
-      border-radius: 16px;
-      box-shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
-      padding: 1.5rem 1.6rem;
-      margin-bottom: 2rem;
-    }
-    .donor-bars-title {
-      font-family: var(--font-heading);
-      font-weight: 800;
-      color: var(--navy-900);
-      font-size: 1.1rem;
-      margin-bottom: 0.25rem;
-    }
-    .donor-bars-sub {
-      font-size: 0.82rem;
-      color: var(--slate-500);
-      margin-bottom: 1.1rem;
-    }
-    .donor-bar-row {
-      display: grid;
-      grid-template-columns: minmax(110px, 180px) 1fr auto;
-      align-items: center;
-      gap: 0.85rem;
-      padding: 0.4rem 0;
-    }
-    .donor-bar-name {
-      font-weight: 700;
-      font-size: 0.88rem;
-      color: var(--navy-900);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .donor-bar-track {
-      width: 100%;
-      height: 16px;
-      border-radius: 999px;
-      background: var(--slate-100, #eef2f7);
-      overflow: hidden;
-    }
-    .donor-bar-fill {
-      height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--cic-blue-500, #3b82f6), var(--cic-blue-800, #1e3a8a));
-      transition: width 0.45s ease;
-    }
-    .donor-bar-amount {
-      font-family: var(--font-heading);
-      font-weight: 800;
-      font-size: 0.9rem;
-      color: #065f46;
-      min-width: 92px;
-      text-align: right;
-    }
-    .donor-bars-empty {
-      font-size: 0.88rem;
-      color: var(--slate-500);
-      padding: 0.5rem 0;
-    }
-    @media (max-width: 640px) {
-      .donor-bar-row { grid-template-columns: 1fr auto; }
-      .donor-bar-track { grid-column: 1 / -1; order: 3; }
-    }
     .ref-badge {
       font-family: monospace;
       font-size: 0.82rem;
@@ -698,17 +633,6 @@
           <div class="ledger-kpi-sub" id="kpiLiveStatus">Live sync active</div>
         </div>
       </div>
-    </div>
-  </div>
-
-  <!-- ==========================================================================
-       DONATIONS BY PERSON (AGGREGATED BARS)
-       ========================================================================== -->
-  <div class="container">
-    <div class="donor-bars-card" id="donorBarsCard">
-      <div class="donor-bars-title">Total Donated by Person</div>
-      <div class="donor-bars-sub">Combined verified contributions per alumnus, scaled to the highest donor.</div>
-      <div id="donorBarsList"><div class="donor-bars-empty">Loading contributions&hellip;</div></div>
     </div>
   </div>
 
@@ -1037,7 +961,6 @@
         }
 
         updateKpis(allPayments);
-        renderDonorBars(allPayments);
         filterAndRenderLedger();
       }
 
@@ -1065,45 +988,6 @@
         if (totalEl) totalEl.textContent = formatNaira(total);
         if (countEl) countEl.textContent = validCount.toString();
         if (payersEl) payersEl.textContent = uniqueSet.size.toString();
-      }
-
-      function renderDonorBars(payments) {
-        const listEl = document.getElementById('donorBarsList');
-        if (!listEl) return;
-
-        const totals = new Map();
-        (payments || []).forEach(p => {
-          if (p.reference && String(p.reference).startsWith('TEST-')) return;
-          const status = String(p.status || '').toLowerCase().trim();
-          if (status === 'failed' || status === 'cancelled' || status === 'reversed' || status === 'declined' || status === 'abandoned') return;
-          const amt = Number(p.amount || 0);
-          if (!(amt > 0)) return;
-          const key = (p.name || p.email || p.phone || 'Unknown').trim().toLowerCase();
-          const entry = totals.get(key) || { name: (p.name || p.email || p.phone || 'Unknown').trim(), total: 0, count: 0 };
-          entry.total += amt;
-          entry.count += 1;
-          totals.set(key, entry);
-        });
-
-        const rows = Array.from(totals.values()).sort((a, b) => b.total - a.total);
-        if (rows.length === 0) {
-          listEl.innerHTML = '<div class="donor-bars-empty">No verified donations recorded yet.</div>';
-          return;
-        }
-
-        const maxTotal = rows[0].total || 1;
-        listEl.innerHTML = rows.map(r => {
-          const pct = Math.max(2, Math.min(100, (r.total / maxTotal) * 100));
-          return `
-            <div class="donor-bar-row">
-              <div class="donor-bar-name" title="${escapeHtml(r.name)}">${escapeHtml(r.name)}</div>
-              <div class="donor-bar-track" role="img" aria-label="${escapeHtml(r.name)} donated ${formatNaira(r.total)}" title="${escapeHtml(r.name)}: ${formatNaira(r.total)} across ${r.count} remittance${r.count === 1 ? '' : 's'}">
-                <div class="donor-bar-fill" style="width: ${pct.toFixed(1)}%;"></div>
-              </div>
-              <div class="donor-bar-amount">${formatNaira(r.total)}</div>
-            </div>
-          `;
-        }).join('');
       }
 
       function filterAndRenderLedger() {
